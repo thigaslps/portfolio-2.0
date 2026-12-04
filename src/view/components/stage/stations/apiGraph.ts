@@ -10,6 +10,7 @@ import {
   glyphPlane,
   glyphTexture,
   lines,
+  setSegments,
   smoothstep,
   type Station,
   type StationContext,
@@ -118,7 +119,7 @@ export function createApiGraph(context: StationContext): Station {
         responses.strength[index] = cycle > 0.5 ? open * near : 0;
         material.uniforms.uRim.value.copy(tempColor.copy(COLORS.cool).lerp(COLORS.signal, cycle > 0.9 ? 1 : 0));
       });
-      edges.geometry.setPositions(positions);
+      setSegments(edges, positions);
       (edges.material as LineMaterial).opacity = open * 0.7;
       for (const points of [requests, responses]) {
         points.points.geometry.attributes.position.needsUpdate = true;

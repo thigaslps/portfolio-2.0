@@ -16,6 +16,7 @@ function ProjectMedia({ project }: { project: Project }) {
   if (media.type === "terminal") return <ApiTerminal media={media} />;
 
   const desktop = media.images.find((image) => image.device === "desktop") ?? media.images[0];
+  if (!desktop) return null;
   const mobile = media.images.find((image) => image.device === "mobile");
   return (
     <div className={mobile ? "relative pb-16 lg:pb-20 lg:pl-8" : "relative"}>

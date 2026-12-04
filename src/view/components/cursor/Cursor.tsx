@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { gsap, prefersReducedMotion } from "@/lib/gsap";
+import { useRef } from "react";
+import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { HOLD_DELAY_MS, INTERACTIVE, PLAY_ZONE } from "@/view/components/stage/interaction";
 
 type CursorState = "hidden" | "idle" | "link" | "play" | "hold" | "down" | "text";
@@ -22,114 +22,120 @@ function stateFor(target: EventTarget | null): CursorState {
 /**
  * Cursor próprio: um ponto que segue o mouse e um anel que vem atrás. Cresce
  * sobre o que é clicável e, nas áreas de brincar, avisa que dá para segurar.
- * Só com mouse e sem movimento reduzido; em campos de texto volta o do sistema.
+ * Só com mouse e sem movimento reduzido; em campos de texto, com caneta ou toque
+ * volta o do sistema.
  */
 export default function Cursor() {
   const rootRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const root = rootRef.current;
-    const dot = dotRef.current;
-    const ring = ringRef.current;
-    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
-    if (!root || !dot || !ring || !fine.matches || prefersReducedMotion()) return;
+  useGSAP(
+    () => {
+      const root = rootRef.current;
+      const dot = dotRef.current;
+      const ring = ringRef.current;
+      const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+      if (!root || !dot || !ring || !fine.matches || prefersReducedMotion()) return;
 
-    const html = document.documentElement;
-    html.classList.add("has-cursor");
+      const html = document.documentElement;
+      html.classList.add("has-cursor");
 
-    const dotX = gsap.quickTo(dot, "x", { duration: 0.08, ease: "power3.out" });
-    const dotY = gsap.quickTo(dot, "y", { duration: 0.08, ease: "power3.out" });
-    const ringX = gsap.quickTo(ring, "x", { duration: 0.5, ease: "power3.out" });
-    const ringY = gsap.quickTo(ring, "y", { duration: 0.5, ease: "power3.out" });
+      const dotX = gsap.quickTo(dot, "x", { duration: 0.08, ease: "power3.out" });
+      const dotY = gsap.quickTo(dot, "y", { duration: 0.08, ease: "power3.out" });
+      const ringX = gsap.quickTo(ring, "x", { duration: 0.5, ease: "power3.out" });
+      const ringY = gsap.quickTo(ring, "y", { duration: 0.5, ease: "power3.out" });
 
-    let hover: CursorState = "idle";
-    let down = false;
-    let holding = false;
-    let holdTimer = 0;
-    let visible = false;
+      let hover: CursorState = "idle";
+      let down = false;
+      let holding = false;
+      let holdTimer = 0;
+      let visible = false;
 
-    const render = () => {
-      let state: CursorState = hover;
-      if (!visible) state = "hidden";
-      else if (holding) state = "hold";
-      else if (down && hover !== "text") state = "down";
-      root.dataset.state = state;
-    };
+      const render = () => {
+        let state: CursorState = hover;
+        if (!visible) state = "hidden";
+        else if (holding) state = "hold";
+        else if (down && hover !== "text") state = "down";
+        root.dataset.state = state;
+      };
 
-    const onMove = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") {
+      const onMove = (event: PointerEvent) => {
+        if (event.pointerType !== "mouse") {
+          // Caneta ou toque: some o cursor próprio e volta o do sistema.
+          visible = false;
+          html.classList.remove("has-cursor");
+          render();
+          return;
+        }
+        html.classList.add("has-cursor");
+        if (!visible) {
+          // Na primeira vez (ou ao voltar para a janela) aparece já no lugar.
+          gsap.set([dot, ring], { x: event.clientX, y: event.clientY });
+          visible = true;
+        }
+        dotX(event.clientX);
+        dotY(event.clientY);
+        ringX(event.clientX);
+        ringY(event.clientY);
+        render();
+      };
+
+      const onOver = (event: PointerEvent) => {
+        if (event.pointerType !== "mouse") return;
+        hover = stateFor(event.target);
+        render();
+      };
+
+      const onDown = (event: PointerEvent) => {
+        if (event.pointerType !== "mouse" || event.button !== 0) return;
+        down = true;
+        window.clearTimeout(holdTimer);
+        if (hover === "play") {
+          holdTimer = window.setTimeout(() => {
+            holding = true;
+            render();
+          }, HOLD_DELAY_MS);
+        }
+        render();
+      };
+
+      const onUp = () => {
+        window.clearTimeout(holdTimer);
+        down = false;
+        holding = false;
+        render();
+      };
+
+      const onLeave = (event: PointerEvent) => {
+        if (event.relatedTarget) return;
         visible = false;
         render();
-        return;
-      }
-      if (!visible) {
-        // Na primeira vez (ou ao voltar para a janela) aparece já no lugar.
-        gsap.set([dot, ring], { x: event.clientX, y: event.clientY });
-        visible = true;
-      }
-      dotX(event.clientX);
-      dotY(event.clientY);
-      ringX(event.clientX);
-      ringY(event.clientY);
-      render();
-    };
+      };
 
-    const onOver = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
-      hover = stateFor(event.target);
-      render();
-    };
+      window.addEventListener("pointermove", onMove, { passive: true });
+      window.addEventListener("pointerover", onOver, { passive: true });
+      window.addEventListener("pointerdown", onDown, { passive: true });
+      window.addEventListener("pointerup", onUp, { passive: true });
+      window.addEventListener("pointercancel", onUp, { passive: true });
+      window.addEventListener("pointerout", onLeave, { passive: true });
+      window.addEventListener("blur", onUp);
 
-    const onDown = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" || event.button !== 0) return;
-      down = true;
-      window.clearTimeout(holdTimer);
-      if (hover === "play") {
-        holdTimer = window.setTimeout(() => {
-          holding = true;
-          render();
-        }, HOLD_DELAY_MS);
-      }
-      render();
-    };
-
-    const onUp = () => {
-      window.clearTimeout(holdTimer);
-      down = false;
-      holding = false;
-      render();
-    };
-
-    const onLeave = (event: PointerEvent) => {
-      if (event.relatedTarget) return;
-      visible = false;
-      render();
-    };
-
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerover", onOver, { passive: true });
-    window.addEventListener("pointerdown", onDown, { passive: true });
-    window.addEventListener("pointerup", onUp, { passive: true });
-    window.addEventListener("pointercancel", onUp, { passive: true });
-    window.addEventListener("pointerout", onLeave, { passive: true });
-    window.addEventListener("blur", onUp);
-
-    return () => {
-      window.clearTimeout(holdTimer);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerover", onOver);
-      window.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-      window.removeEventListener("pointerout", onLeave);
-      window.removeEventListener("blur", onUp);
-      gsap.killTweensOf([dot, ring]);
-      html.classList.remove("has-cursor");
-      delete root.dataset.state;
-    };
-  }, []);
+      return () => {
+        window.clearTimeout(holdTimer);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerover", onOver);
+        window.removeEventListener("pointerdown", onDown);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        window.removeEventListener("pointerout", onLeave);
+        window.removeEventListener("blur", onUp);
+        html.classList.remove("has-cursor");
+        root.dataset.state = "hidden";
+      };
+    },
+    { scope: rootRef },
+  );
 
   return (
     <div

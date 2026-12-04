@@ -14,6 +14,7 @@ import {
   lines,
   polyline,
   roundedRect,
+  setSegments,
   smoothstep,
   type Station,
   type StationContext,
@@ -254,7 +255,7 @@ export function createStack(context: StationContext): Station {
           busPositions.push(x + upper.x, upper.y - THICK / 2, z + upper.z, x + lower.x, lower.y + THICK / 2, z + lower.z);
         }
       }
-      bus.geometry.setPositions(busPositions);
+      setSegments(bus, busPositions);
       (bus.material as LineMaterial).opacity = 0.45 * explode;
 
       // Pacotes: descem da tela ao banco por um canto e sobem pelo outro.

@@ -144,6 +144,7 @@ export default function HomePage() {
       <div className="wrap relative lg:mt-auto">
         <p
           data-enter
+          data-reveal
           className="label mb-6 hidden [@media(hover:hover)]:block md:absolute md:right-[clamp(1.25rem,4vw,3.5rem)] md:top-[-2rem] md:mb-0 lg:bottom-[calc(100%+1.5rem)] lg:left-[clamp(1.25rem,4vw,3.5rem)] lg:right-auto lg:top-auto"
         >
           Clique: onda · Segure: buraco negro
@@ -166,11 +167,12 @@ export default function HomePage() {
 
         <div data-hero-foot>
           <div className="mt-10 grid grid-cols-1 gap-6 border-t border-line pt-6 md:mt-[5vh] md:grid-cols-12 md:gap-x-6">
-            <p data-enter className="label md:col-span-12 lg:col-span-2 xl:col-span-3">
+            <p data-enter data-reveal className="label md:col-span-12 lg:col-span-2 xl:col-span-3">
               {profile.role}
             </p>
             <p
               data-enter
+              data-reveal
               className="max-w-[34rem] text-lg leading-relaxed text-paper/90 md:col-span-12 md:text-xl lg:col-span-5"
             >
               Construo produtos web de ponta a ponta: interface, API, banco e deploy.
@@ -179,6 +181,7 @@ export default function HomePage() {
             </p>
             <div
               data-enter
+              data-reveal
               className="flex flex-col gap-3 sm:flex-row md:col-span-12 lg:col-span-5 lg:items-start lg:justify-end xl:col-span-4"
             >
               <a href="#projetos" className="btn btn-primary">

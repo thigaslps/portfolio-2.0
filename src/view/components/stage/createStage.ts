@@ -152,7 +152,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     live.station = null;
   }
 
+  const pace = { frames: 0, total: 0, slow: 0, mounted: false };
+
   function mountStation(live: Live) {
+    pace.mounted = true;
     const station = createStation(live.stationId, context);
     if (!station) return;
     live.station = station;
@@ -232,8 +235,11 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     if (canvas.dataset.stations !== list) canvas.dataset.stations = list;
   }
 
-  // Qualidade automática: se os primeiros segundos ficarem lentos, desce um degrau.
-  const pace = { frames: 0, total: 0 };
+  /**
+   * Qualidade automática: mede a média de 90 quadros o tempo todo e desce um degrau
+   * só depois de duas janelas lentas seguidas (~3 s). Janela em que um objeto foi
+   * montado não conta: compilar shader dá pico e não diz nada sobre a máquina.
+   */
   function watchPace(delta: number) {
     if (forcedQuality || reduced || quality.tier >= 2) return;
     pace.frames += 1;
@@ -241,9 +247,15 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     pace.total += delta;
     if (pace.frames < 110) return;
     const average = pace.total / 90;
+    const skip = pace.mounted;
     pace.frames = 0;
     pace.total = 0;
-    if (average > 1 / 38) setTier(quality.tier + 1);
+    pace.mounted = false;
+    if (skip) return;
+    pace.slow = average > 1 / 38 ? pace.slow + 1 : 0;
+    if (pace.slow < 2) return;
+    pace.slow = 0;
+    setTier(quality.tier + 1);
   }
 
   const timer = new THREE.Timer();

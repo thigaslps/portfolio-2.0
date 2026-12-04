@@ -147,6 +147,16 @@ export function lines(
   return segments;
 }
 
+/**
+ * Troca os pontos de uma linha criada por `lines` sem recriar o buffer na GPU.
+ * Precisa do mesmo número de segmentos da criação.
+ */
+export function setSegments(line: LineSegments2, values: ArrayLike<number>): void {
+  const start = line.geometry.getAttribute("instanceStart") as THREE.InterleavedBufferAttribute;
+  start.data.array.set(values);
+  start.data.needsUpdate = true;
+}
+
 /** Contorno fechado (ou aberto) em pares de pontos para `lines`. */
 export function polyline(points: THREE.Vector3[], closed = true): number[] {
   const out: number[] = [];
