@@ -2,39 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+:root {
+  --ink: #0b0b0a;
+  --paper: #edeae3;
+  --muted: #9a968d;
+  --line: #2a2926;
+  --signal: #ff5a1f;
+  --ease-brand: cubic-bezier(0.16, 1, 0.3, 1);
+  --nav-h: 4.5rem;
 }
 
 html {
-  scroll-behavior: smooth;
-  overflow-x: hidden;
-  overflow-x: clip;
+  background: var(--ink);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: hidden;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-geist), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
-  color: #ffffff;
-  font-family: "Inter", sans-serif;
-}
-
-html,
-body {
-  background-color: #1A1A1A;
 }
 
 ::selection {
-  background-color: #F5A623;
-  color: #1A1A1A;
+  background: var(--signal);
+  color: var(--ink);
 }
 
-a {
-  text-decoration: none;
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+[tabindex="-1"]:focus {
+  outline: none;
 }
 
 img,
@@ -44,20 +48,147 @@ canvas {
   max-width: 100%;
 }
 
-#tsparticles {
-  pointer-events: none;
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4vw, 3.5rem);
+  }
+
+  .skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 100;
+    transform: translateY(-200%);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 0.75rem 1.25rem;
+    font-weight: 600;
+    transition: transform 0.2s var(--ease-brand);
+
+    &:focus-visible {
+      transform: translateY(0);
+    }
+  }
+
+  /* Rótulo em mono usado acima de blocos e em metadados. */
+  .label {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* Sublinhado que se desenha no hover. */
+  .link-draw {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    background-size: 0% 1px;
+    transition: background-size 0.45s var(--ease-brand), color 0.2s ease;
+
+    &:hover,
+    &:focus-visible {
+      background-size: 100% 1px;
+    }
+  }
+
+  .btn {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    border-radius: 999px;
+    padding-inline: 1.375rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    transition:
+      transform 0.25s var(--ease-brand),
+      background-color 0.2s ease,
+      color 0.2s ease,
+      border-color 0.2s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+    }
+
+    &:active {
+      transform: translateY(0) scale(0.97);
+      transition-duration: 0.08s;
+    }
+
+    svg {
+      transition: transform 0.35s var(--ease-brand);
+    }
+
+    &:hover svg {
+      transform: translate(2px, -2px);
+    }
+  }
+
+  .btn-primary {
+    background: var(--paper);
+    color: var(--ink);
+
+    &:hover {
+      background: var(--signal);
+      color: var(--ink);
+    }
+  }
+
+  .btn-ghost {
+    border: 1px solid var(--line);
+    color: var(--paper);
+
+    &:hover {
+      border-color: var(--paper);
+    }
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.3rem 0.7rem;
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 0.75rem;
+    color: var(--paper);
+    white-space: nowrap;
+  }
 }
 
-.container {
-  width: 100%;
-  margin-right: auto;
-  margin-left: auto;
-  padding-right: 1.25rem;
-  padding-left: 1.25rem;
+/* O nome do hero vira partículas quando o palco WebGL está pronto. */
+[data-stage-play] {
+  -webkit-touch-callout: none;
 }
 
-@media (min-width: 1148px) {
-  .container {
-    max-width: 1180px;
+html[data-stage="ready"] .stage-text {
+  opacity: 0;
+}
+
+/* Partes que só ganham vida com JS começam visíveis sem ele. */
+.js [data-reveal] {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal] {
+    visibility: visible;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

@@ -2,36 +2,29 @@ import type { Config } from "tailwindcss";
 
 export default {
   content: [
-    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/view/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
     extend: {
       fontFamily: {
-        inter: ["Inter", "sans-serif"],
-        lora: ["Lora", "serif"],
-        anton: ["Anton", "sans-serif"],
-      },
-      boxShadow: {
-        custom: "0 5px 30px rgba(0, 0, 0, 0.30)",
+        sans: ["var(--font-geist)", "system-ui", "sans-serif"],
+        mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
+        serif: ["var(--font-instrument)", "Georgia", "serif"],
       },
       colors: {
-        GreyDarkerBgColor: "#3D3D3D",
-        BgLightColor: "#FFFFFF",
-        BgColorDark: "#0A0A0A",
-        primary: {
-          DEFAULT: "#1A1A1A",
+        ink: {
+          DEFAULT: "#0B0B0A",
+          2: "#131312",
+          3: "#1C1B19",
         },
-        secondary: {
-          DEFAULT: "#1E1E1E",
-        },
-        generalText: "#F5A623",
-        lightText: "#FFFFFF",
-        middleGrayColor: "#DEDEDE",
-        subtitleColor: "#B5B5B5",
+        paper: "#EDEAE3",
+        muted: "#9A968D",
+        line: "#2A2926",
+        signal: "#FF5A1F",
+      },
+      transitionTimingFunction: {
+        brand: "cubic-bezier(0.16, 1, 0.3, 1)",
       },
     },
   },

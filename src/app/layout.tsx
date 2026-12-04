@@ -1,18 +1,62 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.scss";
-import { AnimatePresence } from "framer-motion";
-import { Toaster } from "react-hot-toast";
 
 import "@fortawesome/fontawesome-svg-core/styles.css";
 import { config } from "@fortawesome/fontawesome-svg-core";
-import LenisProvider from "@/view/components/LenisWrapper/LenisWrapper";
 
 config.autoAddCss = false;
 
+const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist",
+  display: "swap",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-instrument",
+  display: "swap",
+});
+
+const siteUrl = "https://thigasdev.vercel.app";
+const title = "Thiago Souza · Desenvolvedor Full Stack";
+const description =
+  "Desenvolvedor full stack: Next.js, React, NestJS, Java com Spring Boot, MySQL e PostgreSQL. Projetos, stack e experiência de Thiago Souza.";
+
 export const metadata: Metadata = {
-  title: "Thiago Souza | Desenvolvimento web fullstack",
-  description:
-    "Sites, landing pages, sistemas web e integrações para empresas que querem captar clientes e evoluir sua presença digital.",
+  metadataBase: new URL(siteUrl),
+  title,
+  description,
+  alternates: { canonical: "/" },
+  icons: { icon: "/favicon/favicon.ico" },
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    url: siteUrl,
+    siteName: "Thiago Souza",
+    title,
+    description,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0B0B0A",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -21,24 +65,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-br">
+    <html
+      lang="pt-BR"
+      className={`${geist.variable} ${geistMono.variable} ${instrumentSerif.variable}`}
+      suppressHydrationWarning
+    >
       <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Lora:ital,wght@0,400..700;1,400..700&family=Michroma&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Poppins:ital,wght@0,100..900;1,100..900&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap"
-          rel="stylesheet"
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "document.documentElement.classList.add('js')",
+          }}
         />
-        <link rel="icon" href="/favicon/favicon.ico" type="image/x-icon" />
-        <meta
-          name="viewport"
-          content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
-        ></meta>
       </head>
-      <body>
-        <LenisProvider>
-          <AnimatePresence>{children}</AnimatePresence>
-          <Toaster />
-        </LenisProvider>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
