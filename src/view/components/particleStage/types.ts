@@ -11,14 +11,30 @@ export type ShapeId =
   | ProjectShapeId;
 
 /**
- * Onde a forma fica na tela. `hero` usa o retângulo do nome no DOM; `lowRight`
- * ocupa o canto de baixo, para não disputar espaço com prints no alto.
+ * Como a forma ocupa a tela. `slot`: centrada no espaço vazio reservado para
+ * ela; `element`: em cima do próprio elemento (o nome do hero, letra por letra).
  */
-export type Anchor = "hero" | "center" | "right" | "lowRight";
+export type Fit = "slot" | "element";
 
-export type StageTarget = {
+/** O que uma cena pede ao palco. */
+export type SceneTarget = {
   shape: ShapeId;
-  anchor: Anchor;
-  /** 0 a 1: quanto as partículas aparecem (atrás de texto, menos). */
+  /** O espaço vazio (ou o elemento) onde a forma fica. Escondido = sem forma. */
+  slot: HTMLElement | null;
+  fit?: Fit;
+  /** 0 a 1: brilho geral da forma. */
   opacity?: number;
+  /** Tamanho máximo, em fração da altura da tela. */
+  maxFrac?: number;
+};
+
+/** Onde a cena está (num salto, onde vai estar): o topo da área dela na tela, em px. */
+export type SceneView = { top: number };
+
+/** Uma seção que comanda as partículas enquanto cruza o meio da tela. */
+export type Scene = {
+  id: string;
+  /** A área em que a cena vale. */
+  element: HTMLElement;
+  getTarget: (view: SceneView) => SceneTarget;
 };

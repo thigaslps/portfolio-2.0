@@ -38,10 +38,17 @@ export function getScrollY(): number {
   return smoother ? smoother.scrollTop() : window.scrollY;
 }
 
+/** Avisa que a página vai saltar até um destino (o palco 3D vai direto para a cena dele). */
+export const SECTION_JUMP_EVENT = "section-jump";
+
 /** Rola até uma seção pelo id e leva o foco junto, para teclado e leitor de tela. */
 export function scrollToSection(id: string): void {
   const target = document.getElementById(id);
   if (!target) return;
+
+  window.dispatchEvent(
+    new CustomEvent(SECTION_JUMP_EVENT, { detail: { top: target.getBoundingClientRect().top } }),
+  );
 
   const smoother = ScrollSmoother.get();
   if (smoother) {

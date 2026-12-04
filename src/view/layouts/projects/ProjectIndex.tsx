@@ -1,13 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Project } from "@/types/project";
 import { Flip, ScrollTrigger, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import AppFrame from "@/view/components/appFrame/AppFrame";
+import { pointerMovedRecently, trackPointerIntent } from "@/view/components/particleStage/pointerIntent";
 import { stageController } from "@/view/components/particleStage/stageController";
 import type { ProjectShapeId } from "@/view/components/particleStage/types";
-import { useStageSection } from "@/view/components/particleStage/useStageSection";
+import { useStageScene } from "@/view/components/particleStage/useStageScene";
 import ApiTerminal from "./ApiTerminal";
 import { Highlights, ProjectLinks, StackList, projectFacts } from "./ProjectMeta";
 import SpellDemo from "./SpellDemo";
@@ -39,18 +40,19 @@ function ProjectMediaView({ project }: { project: Project }) {
  */
 export default function ProjectIndex({ projects, firstNumber }: { projects: Project[]; firstNumber: number }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
   const flipState = useRef<Flip.FlipState | null>(null);
   const [openRepo, setOpenRepo] = useState<string | null>(projects[0]?.repo ?? null);
   const openShape = useRef<ProjectShapeId>(projects[0]?.shape ?? "spellchecker");
   const hoverShape = useRef<ProjectShapeId | null>(null);
 
-  const currentShape = () => hoverShape.current ?? openShape.current;
-  const sectionTrigger = useStageSection(rootRef, () => ({ shape: currentShape(), anchor: "right" }));
-  // Hover e foco só mexem nas partículas enquanto a lista é a seção em tela.
-  const showShape = () => {
-    if (!sectionTrigger.current?.isActive) return;
-    stageController.go({ shape: currentShape(), anchor: "right" }, 1.3);
-  };
+  useStageScene("lista", rootRef, () => ({
+    shape: hoverShape.current ?? openShape.current,
+    slot: slotRef.current,
+  }));
+  // O palco só troca a forma se a lista for a cena na tela.
+  const showShape = () => stageController.invalidate("lista");
+  useEffect(() => trackPointerIntent(), []);
 
   useGSAP(
     () => {
@@ -97,6 +99,7 @@ export default function ProjectIndex({ projects, firstNumber }: { projects: Proj
       ref={rootRef}
       className="grid grid-cols-1 lg:grid-cols-12 lg:gap-6"
       onMouseLeave={() => {
+        if (hoverShape.current === null) return;
         hoverShape.current = null;
         showShape();
       }}
@@ -106,7 +109,8 @@ export default function ProjectIndex({ projects, firstNumber }: { projects: Proj
           const open = openRepo === project.repo;
           const number = String(firstNumber + index).padStart(2, "0");
           const detailsId = `detalhes-${project.repo}`;
-          const enter = () => {
+          const point = () => {
+            if (hoverShape.current === project.shape) return;
             hoverShape.current = project.shape;
             showShape();
           };
@@ -120,8 +124,11 @@ export default function ProjectIndex({ projects, firstNumber }: { projects: Proj
                   aria-expanded={open}
                   aria-controls={detailsId}
                   onClick={() => toggle(project)}
-                  onMouseEnter={enter}
-                  onFocus={enter}
+                  // Só movimento real do mouse: conteúdo rolando por baixo do cursor não conta.
+                  onPointerMove={(event) => {
+                    if (event.pointerType === "mouse" && pointerMovedRecently()) point();
+                  }}
+                  onFocus={point}
                   className="group grid w-full grid-cols-[2.75rem_1fr_auto] items-baseline gap-x-3 py-7 text-left sm:grid-cols-[3.5rem_1fr_auto] sm:py-9"
                 >
                   <span className="font-mono text-sm text-muted transition-colors duration-300 group-hover:text-signal">
@@ -175,6 +182,7 @@ export default function ProjectIndex({ projects, firstNumber }: { projects: Proj
           );
         })}
       </div>
+      <div ref={slotRef} aria-hidden="true" className="hidden lg:col-span-5 lg:block" />
     </div>
   );
 }

@@ -26,7 +26,8 @@ export default function ParticleStage() {
       stage = createStage(canvas, {
         reducedMotion: prefersReducedMotion(),
         getScrollY,
-        getNameElement: () => document.querySelector<HTMLElement>("[data-stage-name]"),
+        getScenes: () => stageController.scenes(),
+        getScene: (id) => stageController.scene(id),
         onReady: () => {
           root.dataset.stage = "ready";
         },

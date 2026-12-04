@@ -5,6 +5,7 @@ import { ScrollTrigger, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
 import { stageController } from "@/view/components/particleStage/stageController";
 import type { ShapeId } from "@/view/components/particleStage/types";
+import { useStageScene } from "@/view/components/particleStage/useStageScene";
 
 type Layer = {
   shape: ShapeId;
@@ -45,13 +46,25 @@ const LAYERS: Layer[] = [
   },
 ];
 
+/** Quantas telas de rolagem a seção fica presa (uma camada a cada 3/4 de tela). */
+const PIN_SCREENS = 3;
+
+/** Camada em foco para um topo de seção na tela (mesma conta do pin). */
+function layerAt(top: number): number {
+  const progress = gsap.utils.clamp(0, 0.9999, -top / (window.innerHeight * PIN_SCREENS));
+  return Math.floor(progress * LAYERS.length);
+}
+
 export default function FullStack() {
   const rootRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [pinned, setPinned] = useState(true);
   const activeRef = useRef(0);
   useSplitReveal(rootRef);
+  // A forma vem da posição da seção, então um salto já cai na camada certa.
+  useStageScene("stack", rootRef, ({ top }) => ({ shape: LAYERS[layerAt(top)].shape, slot: slotRef.current }));
 
   useEffect(() => {
     if (prefersReducedMotion()) setPinned(false);
@@ -65,11 +78,9 @@ export default function FullStack() {
       ScrollTrigger.create({
         trigger: rootRef.current,
         start: "top top",
-        end: () => `+=${window.innerHeight * 3}`,
+        end: () => `+=${window.innerHeight * PIN_SCREENS}`,
         pin: pinRef.current,
         anticipatePin: 1,
-        onEnter: () => stageController.go({ shape: LAYERS[activeRef.current].shape, anchor: "right" }),
-        onEnterBack: () => stageController.go({ shape: LAYERS[activeRef.current].shape, anchor: "right" }),
         onUpdate: (self) => {
           const position = self.progress * LAYERS.length;
           bars.forEach((bar, index) => {
@@ -80,7 +91,7 @@ export default function FullStack() {
           if (step !== activeRef.current) {
             activeRef.current = step;
             setActive(step);
-            stageController.go({ shape: LAYERS[step].shape, anchor: "right" }, 1.3);
+            stageController.invalidate("stack");
           }
         },
       });
@@ -198,6 +209,7 @@ export default function FullStack() {
               ))}
             </div>
           </div>
+          <div ref={slotRef} aria-hidden="true" className="hidden lg:col-span-7 lg:block" />
         </div>
       </div>
     </section>

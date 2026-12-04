@@ -8,7 +8,7 @@ import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import ArrowIcon from "@/view/components/icons/ArrowIcon";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
 import { stageController } from "@/view/components/particleStage/stageController";
-import { useStageSection } from "@/view/components/particleStage/useStageSection";
+import { useStageScene } from "@/view/components/particleStage/useStageScene";
 
 const CHANNELS = [
   { label: "LinkedIn", url: profile.linkedin, icon: faLinkedinIn },
@@ -19,10 +19,11 @@ const CHANNELS = [
 export default function Contact() {
   const rootRef = useRef<HTMLElement>(null);
   const copyRef = useRef<HTMLButtonElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
   const resetTimer = useRef(0);
   useSplitReveal(rootRef);
-  useStageSection(rootRef, () => ({ shape: "contact", anchor: "right" }));
+  useStageScene("contato", rootRef, () => ({ shape: "contact", slot: slotRef.current }));
 
   useGSAP(
     () => {
@@ -114,6 +115,7 @@ export default function Contact() {
             ))}
           </ul>
         </div>
+        <div ref={slotRef} aria-hidden="true" className="hidden lg:col-span-5 lg:block" />
       </div>
     </section>
   );

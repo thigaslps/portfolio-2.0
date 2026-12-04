@@ -1,19 +1,20 @@
-import type { Anchor, ShapeId } from "./types";
+import { buildConstellation, type Constellation } from "./constellation";
+import type { Fit, ShapeId } from "./types";
 
 /**
- * Gera as posições das partículas para cada forma. Tudo em pixels CSS, com a
- * origem no centro da tela e y para cima: a câmera é montada para que 1 unidade
- * no plano z = 0 valha 1px, então uma forma pode copiar o lugar de um elemento.
+ * Gera as posições das partículas de cada forma. As formas comuns ficam num
+ * espaço local de ~1 x 1 (centro na origem, y para cima) e o palco as encaixa
+ * no espaço vazio da seção; o nome do hero sai em pixels, relativo ao centro do
+ * próprio título, para cobrir as letras do DOM.
  */
 
 export type Viewport = { width: number; height: number };
 
-export type ShapeBuildContext = {
-  count: number;
-  viewport: Viewport;
-  /** Rolagem no momento da medição: o nome é gravado em coordenadas do documento. */
-  scrollY: number;
-  nameElement: HTMLElement | null;
+export type ShapeData = {
+  /** xyz + brilho (0 a 1) de cada partícula. */
+  dust: Float32Array;
+  constellation: Constellation | null;
+  fit: Fit | "screen";
 };
 
 export type ShapeMotion = {
@@ -21,27 +22,44 @@ export type ShapeMotion = {
   spin: number;
   /** Inclinação fixa em torno do eixo x (radianos). */
   tilt: number;
-  /** Multiplicador do tamanho base da âncora. */
+  /** Multiplicador do tamanho do espaço reservado. */
   scale: number;
-  /** A forma acompanha a rolagem (só o nome do hero). */
-  follow: boolean;
 };
 
-const FLAT: ShapeMotion = { spin: 0, tilt: 0, scale: 1, follow: false };
+const FLAT: ShapeMotion = { spin: 0, tilt: 0, scale: 1 };
 
 export const SHAPE_MOTION: Record<ShapeId, ShapeMotion> = {
-  name: { ...FLAT, follow: true },
-  field: { spin: 0.07, tilt: 1.08, scale: 1.25, follow: false },
+  name: FLAT,
+  field: { spin: 0.07, tilt: 1.08, scale: 1.05 },
   interface: FLAT,
-  api: { spin: 0.22, tilt: 0.25, scale: 1, follow: false },
-  database: { spin: 0.3, tilt: 0.42, scale: 0.95, follow: false },
-  deploy: { spin: 0.25, tilt: 0.3, scale: 1, follow: false },
-  contact: { ...FLAT, scale: 1.05 },
+  api: { spin: 0.22, tilt: 0.25, scale: 1.05 },
+  database: { spin: 0.3, tilt: 0.42, scale: 1.1 },
+  deploy: { spin: 0.25, tilt: 0.3, scale: 0.85 },
+  contact: FLAT,
   chegowia: FLAT,
-  spellchecker: { ...FLAT, scale: 1.1 },
-  apiTask: { ...FLAT, scale: 1.05 },
+  spellchecker: FLAT,
+  apiTask: { ...FLAT, scale: 0.95 },
   taskManager: FLAT,
 };
+
+/** Quantas estrelas brilhantes a constelação de cada forma tem (0: sem linhas). */
+const CONSTELLATION_STARS: Record<ShapeId, number> = {
+  name: 0,
+  field: 0,
+  interface: 22,
+  api: 0,
+  database: 20,
+  deploy: 22,
+  contact: 20,
+  chegowia: 16,
+  spellchecker: 26,
+  apiTask: 18,
+  taskManager: 24,
+};
+
+/** Parte das partículas que vira uma poeira solta em volta do desenho. */
+const HALO_FRACTION = 0.3;
+const HALO_SIGMA = 0.05;
 
 type Rng = () => number;
 
@@ -496,30 +514,71 @@ function buildNormalized(shape: NormalizedShape, count: number, rng: Rng): Float
   }
 }
 
-// ---------------------------------------------------------------------------
-// Âncoras e nome do hero
-
-export function anchorPlacement(anchor: Anchor, viewport: Viewport) {
-  const { width, height } = viewport;
-  const wide = width >= 1024;
-
-  if (anchor === "right" && wide) {
-    return { cx: width * 0.24, cy: 0, size: Math.min(width * 0.36, height * 0.66) };
+/**
+ * Junta brilho às posições: a maior parte desenha a forma com brilho cheio e o
+ * resto vira uma poeira fraca em volta, que dá volume sem sujar o desenho.
+ */
+function toDust(base: Float32Array, count: number, rng: Rng, haloFraction: number): Float32Array {
+  const out = new Float32Array(count * 4);
+  const solid = Math.round(count * (1 - haloFraction));
+  for (let i = 0; i < count; i++) {
+    if (i < solid) {
+      out.set([base[i * 3], base[i * 3 + 1], base[i * 3 + 2], starBrightness(rng)], i * 4);
+      continue;
+    }
+    const source = Math.floor(rng() * solid) * 3;
+    out.set(
+      [
+        base[source] + gaussian(rng) * HALO_SIGMA,
+        base[source + 1] + gaussian(rng) * HALO_SIGMA,
+        base[source + 2] + gaussian(rng) * HALO_SIGMA,
+        0.12 + rng() * 0.16,
+      ],
+      i * 4,
+    );
   }
-  if (anchor === "lowRight" && wide) {
-    return { cx: width * 0.25, cy: -height * 0.22, size: Math.min(width * 0.3, height * 0.5) };
-  }
-  if (wide) {
-    return { cx: 0, cy: 0, size: Math.min(width * 0.5, height * 0.62) };
-  }
-  if (anchor === "right" || anchor === "lowRight") {
-    return { cx: 0, cy: -height * 0.16, size: Math.min(width * 0.86, height * 0.42) };
-  }
-  return { cx: 0, cy: 0, size: Math.min(width * 0.9, height * 0.5) };
+  return out;
 }
 
-function buildName(context: ShapeBuildContext, rng: Rng): Float32Array | null {
-  const element = context.nameElement;
+/** Como num céu de verdade: poucas estrelas fortes e muitas fracas. */
+function starBrightness(rng: Rng): number {
+  const roll = rng();
+  if (roll < 0.07) return 0.95 + rng() * 0.05;
+  if (roll < 0.3) return 0.66 + rng() * 0.2;
+  return 0.42 + rng() * 0.2;
+}
+
+/** Galáxia: núcleo mais brilhante, braços médios e halo bem fraco. */
+function galaxyDust(base: Float32Array, count: number): Float32Array {
+  const out = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    const x = base[i * 3];
+    const y = base[i * 3 + 1];
+    const z = base[i * 3 + 2];
+    const radius = Math.hypot(x, z);
+    const core = Math.max(0, 1 - radius / 0.5);
+    out.set([x, y, z, radius > 0.5 ? 0.2 : 0.42 + core ** 2 * 0.58], i * 4);
+  }
+  return out;
+}
+
+/** O grafo da API já é uma constelação: o serviço no meio e os nós em volta. */
+function apiConstellation(): Constellation {
+  const ring = 8;
+  const nodes = new Float32Array((ring + 1) * 3);
+  for (let i = 0; i < ring; i++) {
+    const y = 1 - ((i + 0.5) / ring) * 2;
+    const r = Math.sqrt(1 - y * y);
+    const theta = i * Math.PI * (3 - Math.sqrt(5));
+    nodes.set([Math.cos(theta) * r * 0.44, y * 0.34, Math.sin(theta) * r * 0.44], (i + 1) * 3);
+  }
+  const edges = [];
+  for (let i = 1; i <= ring; i++) edges.push({ from: 0, to: i, start: 0 });
+  for (let i = 1; i <= ring; i++) edges.push({ from: i, to: (i % ring) + 1, start: 0.5 });
+  return { nodes, edges, order: [0, ...Array<number>(ring).fill(0.5)], span: 0.5 };
+}
+
+function buildName(element: HTMLElement | null, count: number, rng: Rng): Float32Array | null {
   if (!element) return null;
 
   const lines = Array.from(element.querySelectorAll<HTMLElement>("[data-stage-line]"));
@@ -556,54 +615,58 @@ function buildName(context: ShapeBuildContext, rng: Rng): Float32Array | null {
   const points = samplePixels(ctx, canvas.width, canvas.height, 1);
   if (points.length === 0) return null;
 
-  const { width, height } = context.viewport;
-  const out = new Float32Array(context.count * 3);
-  for (let i = 0; i < context.count; i++) {
+  // Em px, relativo ao centro do título: o palco soma a posição dele a cada quadro.
+  const out = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) {
     const [px, py] = points[Math.floor(rng() * points.length)];
-    const x = box.left + (px + rng()) / scale;
-    const y = box.top + context.scrollY + (py + rng()) / scale;
-    out.set([x - width / 2, height / 2 - y, gaussian(rng) * 4], i * 3);
+    const x = (px + rng()) / scale - box.width / 2;
+    const y = box.height / 2 - (py + rng()) / scale;
+    // O nome precisa ser lido: brilho mais parelho que nas outras formas.
+    out.set([x, y, gaussian(rng) * 4, rng() < 0.1 ? 1 : 0.7 + rng() * 0.22], i * 4);
   }
   return out;
 }
 
-/** Posições finais (em px de mundo) de uma forma numa âncora. */
-export function buildShape(
-  shape: ShapeId,
-  anchor: Anchor,
-  context: ShapeBuildContext,
-): Float32Array {
-  const rng = createRng(shape.length * 977 + anchor.length * 131 + 7);
-
-  if (shape === "name") {
-    const name = buildName(context, rng);
-    if (name) return name;
-    return buildShape("field", "center", context);
-  }
-
-  const normalized = buildNormalized(shape, context.count, rng);
-  const { cx, cy, size } = anchorPlacement(anchor, context.viewport);
-  const scale = size * SHAPE_MOTION[shape].scale;
-  const out = new Float32Array(normalized.length);
-
-  for (let i = 0; i < normalized.length; i += 3) {
-    out[i] = normalized[i] * scale + cx;
-    out[i + 1] = normalized[i + 1] * scale + cy;
-    out[i + 2] = normalized[i + 2] * scale;
-  }
-  return out;
-}
-
-/** Uma nuvem grande e solta, de onde as partículas partem na entrada. */
-export function buildScatter(count: number, viewport: Viewport): Float32Array {
+/**
+ * "Nenhuma forma": as partículas recuam para o fundo do céu e se apagam, cada
+ * uma no seu tempo. Em px de mundo, em volta do centro da tela.
+ */
+export function buildVoid(count: number, viewport: Viewport): Float32Array {
   const rng = createRng(42);
-  const out = new Float32Array(count * 3);
-  const spread = Math.max(viewport.width, viewport.height);
+  const out = new Float32Array(count * 4);
   for (let i = 0; i < count; i++) {
     out.set(
-      [gaussian(rng) * spread * 0.4, gaussian(rng) * spread * 0.3, gaussian(rng) * spread * 0.3],
-      i * 3,
+      [
+        gaussian(rng) * viewport.width * 0.45,
+        gaussian(rng) * viewport.height * 0.45,
+        -600 - rng() * 2200,
+        0,
+      ],
+      i * 4,
     );
   }
   return out;
+}
+
+/** Poeira e constelação de uma forma. */
+export function buildShape(shape: ShapeId, count: number, nameElement: HTMLElement | null): ShapeData | null {
+  const rng = createRng(shape.length * 977 + 7);
+
+  if (shape === "name") {
+    const dust = buildName(nameElement, count, rng);
+    return dust ? { dust, constellation: null, fit: "element" } : null;
+  }
+
+  const base = buildNormalized(shape, count, rng);
+  const dust = shape === "field" ? galaxyDust(base, count) : toDust(base, count, rng, HALO_FRACTION);
+  const stars = CONSTELLATION_STARS[shape];
+  const solid = Math.round(count * (1 - HALO_FRACTION));
+  const constellation =
+    shape === "api"
+      ? apiConstellation()
+      : stars > 0
+        ? buildConstellation(dust, 4, solid, stars, { supportRadius: 0.03, maxEdgeFactor: 3 })
+        : null;
+
+  return { dust, constellation, fit: "slot" };
 }

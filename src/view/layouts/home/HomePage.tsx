@@ -5,21 +5,21 @@ import { profile } from "@/data/profile";
 import { ScrollTrigger, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import ArrowIcon from "@/view/components/icons/ArrowIcon";
 import { stageController } from "@/view/components/particleStage/stageController";
-
-const HERO_TARGET = { shape: "name", anchor: "hero" } as const;
+import { useStageScene } from "@/view/components/particleStage/useStageScene";
 
 export default function HomePage() {
   const rootRef = useRef<HTMLElement>(null);
+  const nameRef = useRef<HTMLHeadingElement>(null);
+  // O nome em estrelas, letra por letra em cima do título do DOM.
+  useStageScene("inicio", rootRef, () => ({ shape: "name", slot: nameRef.current, fit: "element" }));
 
   useGSAP(
     () => {
-      stageController.go(HERO_TARGET, 2.6);
-
+      // Ao rolar, as estrelas do nome se soltam antes de recuar para o fundo do céu.
       ScrollTrigger.create({
         trigger: rootRef.current,
         start: "top top",
         end: "bottom 30%",
-        onEnterBack: () => stageController.go(HERO_TARGET, 1.4),
         onUpdate: (self) => stageController.setScatter(self.progress),
       });
 
@@ -55,7 +55,7 @@ export default function HomePage() {
           Clique: onda de choque · Segure: buraco negro
         </p>
 
-        <h1 data-stage-name className="stage-text select-none text-paper">
+        <h1 ref={nameRef} data-stage-name className="stage-text select-none text-paper">
           <span
             data-stage-line
             className="block text-[clamp(5rem,25vw,19rem)] font-semibold leading-[0.86] tracking-[-0.055em]"

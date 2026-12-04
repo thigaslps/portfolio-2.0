@@ -4,18 +4,14 @@ import Image from "next/image";
 import { useRef } from "react";
 import type { Project } from "@/types/project";
 import AppFrame from "@/view/components/appFrame/AppFrame";
-import { useStageSection } from "@/view/components/particleStage/useStageSection";
+import { useStageScene } from "@/view/components/particleStage/useStageScene";
 import { Highlights, ProjectLinks, StackList, projectFacts } from "./ProjectMeta";
 
 /** O case principal: texto à esquerda, painel e loja (celular) à direita. */
 export default function FeaturedProject({ project }: { project: Project }) {
-  const mediaRef = useRef<HTMLDivElement>(null);
-  // O balão de conversa aparece no espaço que sobra quando o print já subiu.
-  useStageSection(mediaRef, () => ({ shape: "chegowia", anchor: "lowRight", opacity: 0.55 }), {
-    start: "bottom 68%",
-    end: "bottom top",
-    onLeaveBack: () => ({ shape: "chegowia", anchor: "lowRight", opacity: 0 }),
-  });
+  const slotRef = useRef<HTMLDivElement>(null);
+  // O balão de conversa ocupa o espaço que sobra embaixo dos prints.
+  useStageScene("chegowia", slotRef, () => ({ shape: "chegowia", slot: slotRef.current }));
 
   const screens = project.media.type === "screens" ? project.media : null;
   const desktop = screens?.images.find((image) => image.device === "desktop");
@@ -53,35 +49,38 @@ export default function FeaturedProject({ project }: { project: Project }) {
         </div>
 
         {screens && desktop ? (
-          <div ref={mediaRef} className="relative pb-20 lg:col-span-7 lg:pb-28 lg:pl-8">
-            <AppFrame title={screens.url}>
-              <Image
-                src={desktop.src}
-                alt={desktop.alt}
-                width={desktop.width}
-                height={desktop.height}
-                sizes="(min-width: 1024px) 55vw, 100vw"
-                className="block h-auto w-full"
-              />
-            </AppFrame>
-
-            {mobile ? (
-              <div
-                data-speed="1.1"
-                className="absolute -bottom-2 right-3 w-[34%] max-w-[260px] rounded-[1.9rem] border border-line bg-ink p-1.5 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.95)] lg:-left-6 lg:right-auto lg:w-[30%]"
-              >
-                <div className="overflow-hidden rounded-[1.5rem]">
-                  <Image
-                    src={mobile.src}
-                    alt={mobile.alt}
-                    width={mobile.width}
-                    height={mobile.height}
-                    sizes="260px"
-                    className="block aspect-[9/16] h-auto w-full object-cover object-top"
-                  />
+          <div className="flex flex-col lg:col-span-7">
+            <div className="relative pb-20 lg:pb-28 lg:pl-8">
+              <AppFrame title={screens.url}>
+                <Image
+                  src={desktop.src}
+                  alt={desktop.alt}
+                  width={desktop.width}
+                  height={desktop.height}
+                  sizes="(min-width: 1024px) 55vw, 100vw"
+                  className="block h-auto w-full"
+                />
+              </AppFrame>
+  
+              {mobile ? (
+                <div
+                  data-speed="1.1"
+                  className="absolute -bottom-2 right-3 w-[34%] max-w-[260px] rounded-[1.9rem] border border-line bg-ink p-1.5 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.95)] lg:-left-6 lg:right-auto lg:w-[30%]"
+                >
+                  <div className="overflow-hidden rounded-[1.5rem]">
+                    <Image
+                      src={mobile.src}
+                      alt={mobile.alt}
+                      width={mobile.width}
+                      height={mobile.height}
+                      sizes="260px"
+                      className="block aspect-[9/16] h-auto w-full object-cover object-top"
+                    />
+                  </div>
                 </div>
-              </div>
-            ) : null}
+              ) : null}
+            </div>
+            <div ref={slotRef} aria-hidden="true" className="hidden min-h-0 flex-1 lg:block" />
           </div>
         ) : null}
       </div>

@@ -4,7 +4,6 @@ import Image from "next/image";
 import { useRef } from "react";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
-import { useStageSection } from "@/view/components/particleStage/useStageSection";
 
 const FACTS = [
   { term: "Hoje", detail: "ForeLegal e Simplex Analytics" },
@@ -16,7 +15,6 @@ const FACTS = [
 export default function About() {
   const rootRef = useRef<HTMLElement>(null);
   useSplitReveal(rootRef);
-  useStageSection(rootRef, () => ({ shape: "field", anchor: "center", opacity: 0.35 }));
 
   useGSAP(
     () => {
