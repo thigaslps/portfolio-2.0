@@ -5,8 +5,19 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 
 const RIPPLES = 4;
+
 /** Quanto dura uma ondulação, em segundos. */
 export const RIPPLE_LIFE = 2.4;
+
+/**
+ * Troca NaN por preto e limita o brilho. Um único pixel inválido que entra no
+ * bloom é espalhado pelo desfoque até cobrir a tela (ela fica cinza).
+ */
+const SAFE_COLOR = /* glsl */ `
+  vec3 safeColor(vec3 color) {
+    return min(max(mix(color, vec3(0.0), isnan(color)), 0.0), 64.0);
+  }
+`;
 
 /**
  * Último passe: ondulação do espaço-tempo (clique), aberração cromática que
@@ -39,6 +50,8 @@ const finalShader = {
     uniform float uParty;
     uniform float uGrain;
     varying vec2 vUv;
+
+    ${SAFE_COLOR}
 
     float hash(vec2 p) {
       return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -74,11 +87,11 @@ const finalShader = {
 
       vec2 centered = uv - 0.5;
       vec2 shift = centered * (0.0025 + uAberration) * dot(centered, centered) * 4.0;
-      vec3 color = vec3(
+      vec3 color = safeColor(vec3(
         texture2D(tDiffuse, uv + shift).r,
         texture2D(tDiffuse, uv).g,
         texture2D(tDiffuse, uv - shift).b
-      );
+      ));
 
       color = mix(color, hueRotate(color, uTime * 2.4), uParty);
       color = softClip(color);
@@ -100,6 +113,19 @@ export type Post = {
   dispose(): void;
 };
 
+/** Limpa a cor na entrada do bloom (o filtro de brilho é o primeiro passo dele). */
+function guardBloomInput(bloom: UnrealBloomPass) {
+  const material = bloom.materialHighPassFilter;
+  const read = "vec4 texel = texture2D( tDiffuse, vUv );";
+  if (!material.fragmentShader.includes(read)) {
+    console.warn("[stage] filtro de brilho do bloom mudou; entrada sem proteção contra NaN");
+    return;
+  }
+  material.fragmentShader = material.fragmentShader
+    .replace("void main() {", `${SAFE_COLOR}\nvoid main() {`)
+    .replace(read, `${read}\ntexel.rgb = safeColor( texel.rgb );`);
+}
+
 /** Bloom e acabamento de cinema por cima da cena. */
 export function createPost(
   renderer: THREE.WebGLRenderer,
@@ -112,6 +138,7 @@ export function createPost(
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.5, 0.55);
+  guardBloomInput(bloom);
   composer.addPass(bloom);
   const finish = new ShaderPass(finalShader);
   composer.addPass(finish);

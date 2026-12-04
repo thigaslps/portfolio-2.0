@@ -132,7 +132,8 @@ const fragment = /* glsl */ `
 
     // Anel de fótons: raios que passaram rente à esfera de fótons e escaparam.
     if (!captured) {
-      float ring = exp(-pow((minR - 1.52) * 7.0, 2.0));
+      float near = (minR - 1.52) * 7.0;
+      float ring = exp(-near * near);
       color += trans * vec3(1.0, 0.86, 0.7) * ring * (0.7 + uFeed * 1.2 + uFlare * 2.0);
     }
 
@@ -154,7 +155,8 @@ const jetFragment = /* glsl */ `
     vec2 p = vUv - 0.5;
     float y = abs(p.y) * 2.0;
     float width = mix(0.05, 0.22, y);
-    float core = exp(-pow(p.x / (width * 0.32), 2.0));
+    float across = p.x / (width * 0.32);
+    float core = exp(-across * across);
     float flow = texture2D(uNoise, vec2(p.x * 1.5 + 0.5, y * 1.2 - uTime * 2.2)).r;
     float along = smoothstep(uReach, uReach - 0.35, y) * smoothstep(0.03, 0.12, y);
     float a = core * along * (0.35 + flow) * uJet;

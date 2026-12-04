@@ -41,8 +41,9 @@ const starFragment = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vView;
   void main() {
-    float facing = abs(dot(normalize(vNormal), normalize(vView)));
-    vec3 color = mix(COOL * 1.6, vec3(1.0), facing) * (1.4 + pow(1.0 - facing, 2.0) * 1.5) * uPower;
+    float facing = min(abs(dot(normalize(vNormal), normalize(vView))), 1.0);
+    float edge = 1.0 - facing;
+    vec3 color = mix(COOL * 1.6, vec3(1.0), facing) * (1.4 + edge * edge * 1.5) * uPower;
     gl_FragColor = vec4(color, 0.0);
   }
 `;
@@ -57,7 +58,9 @@ const beamFragment = /* glsl */ `
   varying vec2 vUv;
   void main() {
     float facing = abs(dot(normalize(vNormal), normalize(vView)));
-    float along = vUv.y;
+    // Com antisserrilhado o pixel da borda pode ler a UV um pouco fora do cone:
+    // pow de número negativo vira NaN e o bloom espalhava a mancha pela tela.
+    float along = max(vUv.y, 0.0);
     float flicker = 0.85 + 0.15 * sin(uTime * 23.0 + along * 30.0);
     float a = pow(facing, 2.5) * pow(along, 1.6) * flicker * uPower;
     gl_FragColor = vec4(mix(COOL, vec3(1.0), along * 0.6) * a * 1.3, 0.0);

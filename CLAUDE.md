@@ -58,6 +58,12 @@ docs/superpowers/        spec e plano do redesign
 - Cursor próprio (`cursor/Cursor.tsx`) só com mouse e sem movimento reduzido; as regras de
   área de brincar e do tempo de segurar ficam em `stage/interaction.ts`, usadas pelos dois.
 - `?stage-quality=high|low` força a qualidade do palco (útil no teste headless).
+- Shader: nunca `pow` de base que pode ficar negativa (com antisserrilhado a UV da borda sai
+  um pouco da faixa): use `max(x, 0.0)` ou `x * x`. NaN vira preto na entrada do bloom
+  (`safeColor` em `post.ts`), mas a origem deve ser corrigida.
+- Teste visual do palco na GPU real, headless: Chrome com `--use-gl=angle --use-angle=gl
+  --enable-gpu --ignore-gpu-blocklist`. O SwiftShader padrão roda a ~1 quadro/s e esconde
+  erros de driver (NaN).
 - Títulos com revelação por linha: `data-split data-reveal` + `useSplitReveal(ref)`.
 - Erros de rede do GitHub não quebram a página: `getGithubRepos()` devolve `[]` e a URL do
   repositório é derivada do nome.
@@ -142,3 +148,6 @@ npm run build
   pela máquina, com queda automática se o quadro passar de 1/38 s.
 - 2026-12-04 · Espaços dos objetos limitados pela altura da tela (`min(…, 62svh)`) e o nome
   do hero por `min(22vw, 26svh)`, para celular deitado e tablet.
+- 2026-12-04 · Tela cinza da seção Sobre em diante (GPU AMD): o feixe do pulsar fazia `pow` de
+  UV negativa na borda e gerava NaN, que o bloom espalhava pela tela. Corrigido na origem, com
+  proteção contra NaN na entrada do bloom e no passe final.

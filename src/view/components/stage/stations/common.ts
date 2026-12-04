@@ -96,7 +96,7 @@ const glassFragment = /* glsl */ `
     vec3 n = normalize(vNormal);
     if (!gl_FrontFacing) n = -n;
     float facing = abs(dot(n, normalize(vView)));
-    float rim = pow(1.0 - facing, uRimPower);
+    float rim = pow(max(1.0 - facing, 0.0), uRimPower);
     // Luz de cima: a face superior fica um pouco mais clara.
     float top = clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
     vec3 body = mix(INK, DEEP * 0.9, top * 0.6) * (0.6 + top * 0.5);
