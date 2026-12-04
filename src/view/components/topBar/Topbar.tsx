@@ -1,256 +1,141 @@
-import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useState } from "react";
-import { useLenis } from "lenis/react";
-import Link from "next/link";
-import Image from "next/image";
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBars, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faGithub, faLinkedinIn } from "@fortawesome/free-brands-svg-icons";
+import { navLinks, profile } from "@/data/profile";
+import { ScrollSmoother, ScrollTrigger, gsap, useGSAP } from "@/lib/gsap";
 
 export default function Topbar() {
-  const animationAppearScale = {
-    initial: { opacity: 0, scale: 0 },
-    whileInView: { opacity: 1, scale: 1 },
-    transition: { duration: 0.5, type: "spring", stiffness: 100 },
-    exit: { opacity: 0, scale: 0 },
-  };
-  type NavLink = {
-    name: string;
-    link: string;
-  };
+  const headerRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const firstMenuLinkRef = useRef<HTMLAnchorElement>(null);
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
-  const links = [
-    { name: "INÍCIO", link: "/" },
-    { name: "SERVIÇOS", link: "#servicesSection" },
-    { name: "PROJETOS", link: "#projectsSection" },
-    { name: "EXPERIÊNCIA", link: "#experienceSection" },
-  ];
-  const whatsappLink =
-    "https://wa.me/5562986251491?text=Ol%C3%A1%2C%20Thiago!%20Vim%20do%20seu%20site%20e%20quero%20conversar%20sobre%20um%20projeto.";
+  // Some ao descer, volta ao subir; ganha fundo depois do topo.
+  useGSAP(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const show = gsap.quickTo(header, "yPercent", { duration: 0.45, ease: "power3.out" });
 
-  const [toggleMenu, setToggleMenu] = useState(false);
-
-  const toggleMenuFunc = () => {
-    setToggleMenu((prev) => !prev);
-  };
-
-  const menuVars = {
-    inital: {
-      scaleY: 0,
-    },
-    animate: {
-      scaleY: 1,
-      transition: {
-        duration: 0.5,
-        ease: [0.12, 0, 0.39, 0],
+    ScrollTrigger.create({
+      start: 0,
+      end: "max",
+      onUpdate: (self) => {
+        const y = self.scroll();
+        setScrolled(y > 40);
+        if (y < 120 || self.direction === -1) show(0);
+        else show(-110);
       },
-    },
-    exit: {
-      scaleY: 0,
-      transition: {
-        delay: 0.5,
-        duration: 0.5,
-        ease: [0.22, 1, 0.36, 1],
-      },
-    },
-  };
-
-  const linkVars = {
-    initial: {
-      y: "30vh",
-      transition: {
-        duration: 0.5,
-        ease: [0.37, 0, 0.63, 1],
-      },
-    },
-    open: {
-      y: 0,
-      transition: {
-        ease: [0, 0.55, 0.45, 1],
-        duration: 0.7,
-      },
-    },
-  };
-
-  const exitVars = {
-    initial: {
-      opacity: 0,
-      y: "1vh",
-      transition: {
-        duration: 1,
-        type: "spring",
-        stiffness: 100,
-      },
-    },
-    open: {
-      y: 0,
-      opacity: 1,
-      transition: {
-        type: "spring",
-        stiffness: 100,
-        duration: 1,
-      },
-    },
-  };
-
-  const containerVars = {
-    initial: {
-      transition: {
-        staggerChildren: 0.09,
-        staggerDirection: -1,
-      },
-    },
-    open: {
-      transition: {
-        delayChildren: 0.3,
-        staggerChildren: 0.09,
-        staggerDirection: 1,
-      },
-    },
-  };
-
-  const lenis = useLenis();
+    });
+  }, { scope: headerRef });
 
   useEffect(() => {
-    const html = document.documentElement;
-    const body = document.body;
+    const smoother = ScrollSmoother.get();
+    smoother?.paused(open);
+    document.body.style.overflow = open ? "hidden" : "";
+    if (open) firstMenuLinkRef.current?.focus();
 
-    if (toggleMenu) {
-      html.style.overflow = "hidden";
-      body.style.overflow = "hidden";
-      lenis?.stop();
-    } else {
-      html.style.overflow = "";
-      body.style.overflow = "";
-      lenis?.start();
-    }
-
-    return () => {
-      html.style.overflow = "";
-      body.style.overflow = "";
-      lenis?.start();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && open) {
+        setOpen(false);
+        menuButtonRef.current?.focus();
+      }
     };
-  }, [toggleMenu, lenis]);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const iconLink =
+    "inline-flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:text-paper";
 
   return (
-    <>
-      <header>
-        <nav>
-          <div className="fixed left-0 top-0 z-50 w-full p-3">
-            <div className="mx-auto flex max-w-[1180px] items-center justify-between rounded-md border border-white/10 bg-primary/80 px-4 py-3 shadow-custom backdrop-blur-xl">
-              <Link
-                href="/"
-                className="font-anton text-2xl tracking-wide text-lightText"
+    <header
+      ref={headerRef}
+      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
+        scrolled && !open ? "bg-ink/75 backdrop-blur-md" : ""
+      }`}
+    >
+      <nav aria-label="Principal" className="wrap flex h-[var(--nav-h)] items-center justify-between gap-6">
+        <a href="#inicio" className="text-[0.95rem] font-medium tracking-tight">
+          {profile.name}
+          <span className="text-signal">.</span>
+        </a>
+
+        <ul className="hidden items-center gap-8 md:flex">
+          {navLinks.map((link) => (
+            <li key={link.id}>
+              <a
+                href={`#${link.id}`}
+                className="link-draw py-2 text-sm text-muted hover:text-paper"
               >
-                THIAGO<span className="text-generalText">.DEV</span>
-              </Link>
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
 
-              <div className="hidden items-center gap-6 md:flex">
-                {links.slice(1).map((link: NavLink) => (
-                  <Link
-                    href={link.link}
-                    key={link.name}
-                    className="font-inter text-xs font-semibold uppercase tracking-[0.18em] text-subtitleColor transition-colors hover:text-generalText"
-                  >
-                    {link.name}
-                  </Link>
-                ))}
-              </div>
+        <div className="flex items-center gap-1">
+          <a href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" className={iconLink}>
+            <FontAwesomeIcon icon={faGithub} className="h-[18px] w-[18px]" />
+          </a>
+          <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className={iconLink}>
+            <FontAwesomeIcon icon={faLinkedinIn} className="h-[18px] w-[18px]" />
+          </a>
+          <button
+            ref={menuButtonRef}
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            aria-controls="menu-mobile"
+            className="ml-1 inline-flex h-11 items-center gap-2 rounded-full border border-line px-4 text-sm md:hidden"
+          >
+            <span className="relative block h-2.5 w-4" aria-hidden="true">
+              <span
+                className={`absolute left-0 top-0 h-px w-4 bg-paper transition-transform duration-300 ease-brand ${
+                  open ? "translate-y-[5px] rotate-45" : ""
+                }`}
+              />
+              <span
+                className={`absolute bottom-0 left-0 h-px w-4 bg-paper transition-transform duration-300 ease-brand ${
+                  open ? "-translate-y-[4px] -rotate-45" : ""
+                }`}
+              />
+            </span>
+            {open ? "Fechar" : "Menu"}
+          </button>
+        </div>
+      </nav>
 
-              <div className="flex items-center gap-3">
-                <a
-                  href={whatsappLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hidden h-10 items-center justify-center gap-2 rounded-md bg-generalText px-4 font-inter text-xs font-bold uppercase leading-none tracking-[0.08em] text-primary transition-colors hover:bg-[#ffbd4f] sm:inline-flex"
-                >
-                  <Image
-                    src="/icons/whatsapp.png"
-                    alt=""
-                    width={18}
-                    height={18}
-                    className="block h-[18px] w-[18px] shrink-0 object-contain"
-                  />
-                  <span className="block pt-[1px]">WhatsApp</span>
-                </a>
-                <motion.button
-                  variants={animationAppearScale}
-                  initial="initial"
-                  animate="animate"
-                  exit={animationAppearScale.exit}
-                  whileInView="whileInView"
-                  transition={animationAppearScale.transition}
-                  onClick={toggleMenuFunc}
-                  className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md border border-white/15 bg-white/10 px-4 font-inter text-xs font-bold uppercase leading-none tracking-[0.12em] text-lightText transition-colors hover:border-generalText hover:text-generalText"
-                  type="button"
-                  aria-label="Abrir menu"
-                >
-                  <FontAwesomeIcon icon={faBars} className="h-3.5 w-3.5 shrink-0" />
-                  <span className="block pt-[1px]">Menu</span>
-                </motion.button>
-              </div>
-            </div>
-          </div>
-        </nav>
-        <AnimatePresence>
-          {toggleMenu && (
-            <motion.div
-              variants={menuVars}
-              initial="inital"
-              animate="animate"
-              exit={menuVars.exit}
-              className="fixed flex flex-col w-full h-screen gap-4 bg-secondary z-50 p-3 px-4 origin-top overflow-hidden"
+      <div
+        id="menu-mobile"
+        className={`fixed inset-x-0 bottom-0 top-[var(--nav-h)] -z-10 bg-ink transition-opacity duration-300 md:hidden ${
+          open ? "visible opacity-100" : "invisible opacity-0"
+        }`}
+      >
+        <ul className="wrap flex h-full flex-col justify-center gap-2 pb-16">
+          {navLinks.map((link, index) => (
+            <li
+              key={link.id}
+              className={`transition-[transform,opacity] duration-500 ease-brand ${
+                open ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
+              }`}
+              style={{ transitionDelay: open ? `${80 + index * 50}ms` : "0ms" }}
             >
-              <motion.div
-                variants={containerVars}
-                initial="initial"
-                animate="open"
-                exit="initial"
-                className=""
+              <a
+                ref={index === 0 ? firstMenuLinkRef : undefined}
+                href={`#${link.id}`}
+                onClick={() => setOpen(false)}
+                className="flex min-h-14 items-baseline gap-4 text-5xl font-medium tracking-tight"
               >
-                <motion.div
-                  variants={exitVars}
-                  className="display flex justify-end cursor-pointer text-lightText"
-                >
-                  <button
-                    onClick={toggleMenuFunc}
-                    className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md border border-white/15 bg-white/10 px-4 font-inter text-xs font-bold uppercase leading-none tracking-[0.12em] text-lightText"
-                    type="button"
-                    aria-label="Fechar menu"
-                  >
-                    <FontAwesomeIcon icon={faXmark} className="h-3.5 w-3.5 shrink-0" />
-                    <span className="block pt-[1px]">Fechar</span>
-                  </button>
-                </motion.div>
-              </motion.div>
-              <div className="flex flex-col h-full w-full items-center justify-center">
-                <motion.div
-                  variants={containerVars}
-                  initial="initial"
-                  animate="open"
-                  exit="initial"
-                  className="flex flex-col h-full w-full items-center justify-center gap-6"
-                >
-                  {links.map((link: NavLink, index: number) => (
-                    <Link
-                      href={link.link}
-                      key={index}
-                      className="max-w-full cursor-pointer overflow-hidden break-words text-center font-inter text-3xl tracking-wide text-lightText [overflow-wrap:anywhere] sm:text-4xl sm:tracking-widest"
-                    >
-                      <motion.div
-                        variants={linkVars}
-                        onClick={toggleMenuFunc}
-                        key={`link-name-${index}`}
-                      >
-                        {link.name}
-                      </motion.div>
-                    </Link>
-                  ))}
-                </motion.div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </header>
-    </>
+                <span className="font-mono text-xs text-muted">{String(index + 1).padStart(2, "0")}</span>
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </header>
   );
 }
