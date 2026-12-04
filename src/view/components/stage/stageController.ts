@@ -10,6 +10,8 @@ export type StageApi = {
 };
 
 let api: StageApi | null = null;
+let ready = false;
+const readyListeners = new Set<() => void>();
 const scenes = new Map<string, Scene>();
 // Quem pediu festa e ainda não terminou (o easter egg e a cópia do e-mail podem se sobrepor).
 let partyRequests = 0;
@@ -20,6 +22,25 @@ let partyRequests = 0;
  * three.js carrega de forma assíncrona; sem WebGL, os pedidos não fazem nada.
  */
 export const stageController = {
+  /** Abertura da página: 0 = ponto de luz, 1 = buraco negro formado. O hero anima. */
+  intro: { value: 1 },
+  /** Chama `callback` quando o palco desenhar o primeiro quadro (ou já, se desenhou). */
+  whenReady(callback: () => void): () => void {
+    if (ready) {
+      callback();
+      return () => {};
+    }
+    readyListeners.add(callback);
+    return () => readyListeners.delete(callback);
+  },
+  markReady() {
+    ready = true;
+    for (const listener of readyListeners) listener();
+    readyListeners.clear();
+  },
+  markLost() {
+    ready = false;
+  },
   registerScene(scene: Scene): () => void {
     scenes.set(scene.id, scene);
     return () => {

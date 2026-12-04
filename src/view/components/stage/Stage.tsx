@@ -27,11 +27,14 @@ export default function Stage() {
         reducedMotion: prefersReducedMotion(),
         getScrollY,
         getScenes: () => stageController.scenes(),
+        intro: stageController.intro,
         onReady: () => {
           root.dataset.stage = "ready";
+          stageController.markReady();
         },
         onLost: () => {
           delete root.dataset.stage;
+          stageController.markLost();
         },
       });
 
@@ -49,6 +52,7 @@ export default function Stage() {
         stage.dispose();
       }
       delete root.dataset.stage;
+      stageController.markLost();
     };
   }, []);
 

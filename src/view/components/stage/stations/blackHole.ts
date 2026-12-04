@@ -37,6 +37,12 @@ const fragment = /* glsl */ `
   uniform float uPresence;
   uniform float uSteps;
   uniform float uParty;
+  /** Abertura: ponto de luz, horizonte, alcance do disco (0 a 1), giro extra e clarão. */
+  uniform float uStar;
+  uniform float uHorizon;
+  uniform float uReach;
+  uniform float uSwirl;
+  uniform float uFlash;
   varying vec2 vUv;
 
   const float R_IN = ${R_IN.toFixed(2)};
@@ -57,7 +63,7 @@ const fragment = /* glsl */ `
     float x = (r - R_IN) / (R_OUT - R_IN);
     float angle = atan(hit.z, hit.x);
     // Kepler: o de dentro gira mais rápido.
-    float a = angle + uTime * (0.55 + uFeed * 1.6 + uParty) * 7.0 / pow(r, 1.5);
+    float a = angle + uTime * (0.55 + uFeed * 1.6 + uParty) * 7.0 / pow(r, 1.5) + uSwirl * 3.0 / r;
     float turn = a / 6.2831853;
     float n1 = texture2D(uNoise, vec2(turn * 2.0, r * 0.085)).r;
     float n2 = texture2D(uNoise, vec2(turn * 6.0 + 0.37, r * 0.33)).r;
@@ -80,6 +86,14 @@ const fragment = /* glsl */ `
   void main() {
     vec2 p = (vUv - 0.5) * 2.0;
     float edge = max(abs(p.x), abs(p.y));
+    float fade = smoothstep(1.0, 0.8, edge) * uPresence;
+
+    // Abertura: antes do buraco existe só um ponto de luz, que colapsa num clarão.
+    float d2 = dot(p, p);
+    vec3 glow = vec3(1.0, 0.93, 0.85) * (
+      uStar * (exp(-d2 * 2200.0) * 3.0 + exp(-d2 * 140.0) * 0.4) +
+      uFlash * (exp(-d2 * 400.0) * 3.0 + exp(-d2 * 22.0) * 0.8)
+    );
 
     float ci = cos(uIncl);
     float si = sin(uIncl);
@@ -96,7 +110,14 @@ const fragment = /* glsl */ `
     vec3 h = cross(pos, dir);
     float h2 = dot(h, h);
     // Raio que passa longe demais: nem toca o disco nem curva o bastante. Só céu.
-    if (h2 > (R_OUT + 1.6) * (R_OUT + 1.6)) discard;
+    if (h2 > (R_OUT + 1.6) * (R_OUT + 1.6)) {
+      if (uStar + uFlash <= 0.0) discard;
+      gl_FragColor = vec4(glow * fade, 0.0);
+      return;
+    }
+    // O disco nasce de dentro para fora, com a borda da frente mais quente.
+    float reach = R_IN + (R_OUT - R_IN) * uReach;
+    float born = smoothstep(0.0, 0.08, uReach);
 
     vec3 color = vec3(0.0);
     float trans = 1.0;
@@ -120,8 +141,9 @@ const fragment = /* glsl */ `
       if (prev.y * pos.y < 0.0) {
         vec3 hit = mix(prev, pos, prev.y / (prev.y - pos.y));
         float hr = length(hit.xz);
-        if (hr > R_IN && hr < R_OUT) {
-          vec4 d = disk(hit, dir);
+        if (hr > R_IN && hr < min(R_OUT, reach + 0.7)) {
+          vec4 d = disk(hit, dir) * born * smoothstep(reach + 0.7, reach - 0.7, hr);
+          d.rgb *= 1.0 + (1.0 - uReach) * 2.5 * smoothstep(reach - 1.6, reach, hr);
           color += trans * d.rgb;
           trans *= 1.0 - d.a;
           if (trans < 0.02) break;
@@ -134,12 +156,11 @@ const fragment = /* glsl */ `
     if (!captured) {
       float near = (minR - 1.52) * 7.0;
       float ring = exp(-near * near);
-      color += trans * vec3(1.0, 0.86, 0.7) * ring * (0.7 + uFeed * 1.2 + uFlare * 2.0);
+      color += trans * vec3(1.0, 0.86, 0.7) * ring * (0.7 + uFeed * 1.2 + uFlare * 2.0 + uFlash * 5.0) * uHorizon;
     }
 
-    float alpha = captured ? 1.0 : 1.0 - trans;
-    float fade = smoothstep(1.0, 0.8, edge) * uPresence;
-    gl_FragColor = vec4(color * fade, alpha * fade);
+    float alpha = captured ? uHorizon : 1.0 - trans;
+    gl_FragColor = vec4((color + glow) * fade, alpha * fade);
   }
 `;
 
@@ -177,6 +198,11 @@ export function createBlackHole(context: StationContext): Station {
     uPresence: { value: 0 },
     uSteps: { value: STEPS[context.tier] ?? 52 },
     uParty: { value: 0 },
+    uStar: { value: 0 },
+    uHorizon: { value: 1 },
+    uReach: { value: 1 },
+    uSwirl: { value: 0 },
+    uFlash: { value: 0 },
   };
   const quad = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
@@ -211,6 +237,16 @@ export function createBlackHole(context: StationContext): Station {
       uniforms.uParty.value = frame.party;
       uniforms.uPresence.value = frame.presence;
 
+      // Abertura (0 a 1): ponto de luz, colapso com clarão e o disco desenrolando.
+      const born = context.reduced ? 1 : context.intro.value;
+      const reach = smoothstep(0.33, 1, born);
+      const flash = (born - 0.35) / 0.08;
+      uniforms.uStar.value = smoothstep(0, 0.14, born) * (1 - smoothstep(0.28, 0.36, born));
+      uniforms.uHorizon.value = smoothstep(0.3, 0.42, born);
+      uniforms.uReach.value = reach;
+      uniforms.uSwirl.value = (1 - reach) * (1 - reach) * 5;
+      uniforms.uFlash.value = born < 1 ? Math.exp(-flash * flash) : 0;
+
       // Ao sair da tela por cima, a câmera mergulha: o buraco cresce e inclina.
       const dive = smoothstep(0.02, 0.85, frame.progress);
       state.zoom = context.reduced ? dive : damp(state.zoom, dive, 8, frame.delta);
@@ -229,7 +265,7 @@ export function createBlackHole(context: StationContext): Station {
       // Anel de Einstein das estrelas: um pouco além da sombra, maior quando ele come.
       station.lens = {
         radius: 0.17 * grow * (1 + state.feed * 0.5),
-        strength: frame.presence * (1 - state.zoom * 0.6),
+        strength: frame.presence * (1 - state.zoom * 0.6) * uniforms.uHorizon.value,
       };
     },
     burst(strength) {

@@ -14,6 +14,8 @@ type StageOptions = {
   reducedMotion: boolean;
   getScrollY: () => number;
   getScenes: () => Scene[];
+  /** Abertura da página (0 a 1), compartilhada com o hero. */
+  intro: { value: number };
   onReady: () => void;
   /** O canvas parou de desenhar (contexto WebGL perdido). */
   onLost: () => void;
@@ -90,6 +92,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       mono: rootStyle.getPropertyValue("--font-geist-mono").trim() || "monospace",
       serif: rootStyle.getPropertyValue("--font-instrument").trim() || "serif",
     },
+    intro: options.intro,
   };
 
   const lives = new Map<string, Live>();

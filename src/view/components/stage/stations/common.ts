@@ -23,6 +23,8 @@ export type StationContext = {
   lineResolution: THREE.Vector2;
   pixelRatio: { value: number };
   fonts: { sans: string; mono: string; serif: string };
+  /** Abertura da página (0 a 1), animada pelo hero. Só o buraco negro usa. */
+  intro: { value: number };
 };
 
 export type StationFrame = {

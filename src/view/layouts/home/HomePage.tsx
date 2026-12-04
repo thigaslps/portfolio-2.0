@@ -5,6 +5,7 @@ import { profile } from "@/data/profile";
 import { ScrollTrigger, SplitText, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import ArrowIcon from "@/view/components/icons/ArrowIcon";
 import { placeInSlot } from "@/view/components/stage/placement";
+import { stageController } from "@/view/components/stage/stageController";
 import { useStageScene } from "@/view/components/stage/useStageScene";
 
 /** Posição de um elemento dentro de um ancestral, sem contar transformações. */
@@ -22,6 +23,11 @@ function offsetWithin(element: HTMLElement, ancestor: HTMLElement | null) {
 
 /** O buraco negro ocupa até esta fração da altura da tela (mesmo valor no palco). */
 const HOLE_MAX = 0.74;
+/** Abertura: quanto dura a formação do buraco negro e quando o nome e o resto entram. */
+const FORM_SECONDS = 2.1;
+const COLLAPSE_AT = 0.72;
+/** Sem palco (WebGL lento ou ausente), a abertura começa assim mesmo depois disto. */
+const READY_TIMEOUT_MS = 1400;
 
 export default function HomePage() {
   const rootRef = useRef<HTMLElement>(null);
@@ -40,26 +46,74 @@ export default function HomePage() {
         return;
       }
 
-      gsap.fromTo(
-        "[data-enter]",
-        { autoAlpha: 0, y: 24 },
-        { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.09, delay: 1.1 },
-      );
+      const holeCenter = () =>
+        placeInSlot(slot.getBoundingClientRect(), { width: innerWidth, height: innerHeight }, HOLE_MAX);
 
-      // Entrada: cada letra gira de trás para a frente, como se acendesse.
+      // Abertura (só chegando pelo topo): um ponto de luz colapsa no buraco negro,
+      // com uma onda no espaço, e o nome acende letra por letra junto.
+      const atTop = window.scrollY < 10 && (!location.hash || location.hash === "#inicio");
+      const formation = { value: atTop ? 0 : 1 };
+      stageController.intro.value = formation.value;
       const split = SplitText.create(name.querySelectorAll("[data-name-line]"), { type: "chars", tag: "span" });
       gsap.set(name, { autoAlpha: 1 });
-      const intro = gsap.from(split.chars, {
-        yPercent: 60,
-        rotateX: -100,
-        autoAlpha: 0,
-        transformPerspective: 900,
-        transformOrigin: "50% 100% -60px",
-        stagger: 0.05,
-        duration: 1.5,
-        delay: 0.35,
-        ease: "expo.out",
-      });
+      const intro = gsap.timeline({ paused: true });
+      if (atTop) {
+        intro.to(
+          formation,
+          {
+            value: 1,
+            duration: FORM_SECONDS,
+            ease: "none",
+            onUpdate: () => {
+              stageController.intro.value = formation.value;
+            },
+          },
+          0,
+        );
+        intro.call(
+          () => {
+            const hole = holeCenter();
+            if (hole) stageController.ripple(hole.cx, hole.cy, 1.3);
+          },
+          [],
+          COLLAPSE_AT,
+        );
+      }
+      // Cada letra gira de trás para a frente, como se acendesse.
+      intro.from(
+        split.chars,
+        {
+          yPercent: 60,
+          rotateX: -100,
+          autoAlpha: 0,
+          transformPerspective: 900,
+          transformOrigin: "50% 100% -60px",
+          stagger: 0.05,
+          duration: 1.5,
+          ease: "expo.out",
+        },
+        atTop ? COLLAPSE_AT - 0.05 : 0.35,
+      );
+      intro.fromTo(
+        "[data-enter]",
+        { autoAlpha: 0, y: 24 },
+        { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.09 },
+        atTop ? 1.25 : 1.1,
+      );
+
+      // Começa no primeiro quadro do palco (ou sem ele, depois de um tempo).
+      // Rolar, tocar ou apertar uma tecla adianta.
+      let started = false;
+      const start = () => {
+        if (started) return;
+        started = true;
+        intro.play();
+      };
+      const fallback = window.setTimeout(start, atTop ? READY_TIMEOUT_MS : 0);
+      const stopWaiting = stageController.whenReady(start);
+      const hurry = () => intro.timeScale(5);
+      const hurryEvents = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+      hurryEvents.forEach((type) => window.addEventListener(type, hurry, { passive: true, once: true }));
 
       // Saída: ao rolar, as letras caem em espiral no buraco negro, as mais perto primeiro.
       const chars = split.chars as HTMLElement[];
@@ -87,9 +141,9 @@ export default function HomePage() {
         end: () => `+=${innerHeight * 0.8}`,
         onRefresh: measure,
         onUpdate: (self) => {
-          if (intro.isActive()) intro.progress(1);
+          if (intro.progress() < 1) intro.progress(1);
           const base = rootRef.current?.getBoundingClientRect();
-          const hole = placeInSlot(slot.getBoundingClientRect(), { width: innerWidth, height: innerHeight }, HOLE_MAX);
+          const hole = holeCenter();
           if (!base || !hole) return;
           chars.forEach((char, index) => {
             const origin = origins[index];
@@ -121,6 +175,13 @@ export default function HomePage() {
         ease: "none",
         scrollTrigger: { trigger: rootRef.current, start: "top top", end: () => `+=${innerHeight * 0.55}`, scrub: true },
       });
+
+      return () => {
+        window.clearTimeout(fallback);
+        stopWaiting();
+        hurryEvents.forEach((type) => window.removeEventListener(type, hurry));
+        stageController.intro.value = 1;
+      };
     },
     { scope: rootRef },
   );
