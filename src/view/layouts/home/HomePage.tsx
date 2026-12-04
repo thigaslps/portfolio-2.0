@@ -138,13 +138,13 @@ export default function HomePage() {
       <div
         ref={slotRef}
         aria-hidden="true"
-        className="pointer-events-none min-h-[36svh] flex-1 lg:absolute lg:bottom-[14%] lg:right-0 lg:top-[var(--nav-h)] lg:min-h-0 lg:w-[56%]"
+        className="pointer-events-none min-h-[32svh] flex-1 md:min-h-[30svh] lg:absolute lg:bottom-[14%] lg:right-0 lg:top-[var(--nav-h)] lg:min-h-0 lg:w-[40%] xl:w-[50%]"
       />
 
       <div className="wrap relative lg:mt-auto">
         <p
           data-enter
-          className="label mb-6 hidden [@media(hover:hover)]:block md:absolute md:right-[clamp(1.25rem,4vw,3.5rem)] md:top-[-2rem] md:mb-0 lg:top-auto lg:bottom-[calc(100%+1.5rem)]"
+          className="label mb-6 hidden [@media(hover:hover)]:block md:absolute md:right-[clamp(1.25rem,4vw,3.5rem)] md:top-[-2rem] md:mb-0 lg:bottom-[calc(100%+1.5rem)] lg:left-[clamp(1.25rem,4vw,3.5rem)] lg:right-auto lg:top-auto"
         >
           Clique: onda · Segure: buraco negro
         </p>
@@ -152,13 +152,13 @@ export default function HomePage() {
         <h1 ref={nameRef} data-reveal className="select-none text-paper">
           <span
             data-name-line
-            className="block text-[clamp(4.5rem,22vw,15rem)] font-semibold leading-[0.86] tracking-[-0.055em]"
+            className="block text-[clamp(3.5rem,min(22vw,26svh),15rem)] font-semibold leading-[0.86] tracking-[-0.055em]"
           >
             Thiago
           </span>
           <span
             data-name-line
-            className="block pl-[10vw] font-serif text-[clamp(4.5rem,22vw,15rem)] italic leading-[0.86] tracking-[-0.03em] md:pl-[16vw]"
+            className="block pl-[10vw] font-serif text-[clamp(3.5rem,min(22vw,26svh),15rem)] italic leading-[0.86] tracking-[-0.03em] md:pl-[16vw]"
           >
             Souza
           </span>

@@ -87,7 +87,7 @@ export default function ProjectChapter({ project, number }: { project: Project; 
         <div
           ref={slotRef}
           aria-hidden="true"
-          className="mt-6 h-[19rem] sm:h-[24rem] lg:col-span-5 lg:mt-0 lg:h-auto lg:min-h-[26rem]"
+          className="mt-6 h-[min(19rem,62svh)] sm:h-[min(24rem,62svh)] lg:col-span-5 lg:mt-0 lg:h-auto lg:min-h-[26rem]"
         />
       </div>
 

@@ -115,7 +115,7 @@ export default function Contact() {
             ))}
           </ul>
         </div>
-        <div ref={slotRef} aria-hidden="true" className="order-first mb-8 h-[16rem] sm:h-[20rem] lg:order-none lg:col-span-5 lg:mb-0 lg:h-auto" />
+        <div ref={slotRef} aria-hidden="true" className="order-first mb-8 h-[min(16rem,58svh)] sm:h-[min(20rem,58svh)] lg:order-none lg:col-span-5 lg:mb-0 lg:h-auto" />
       </div>
     </section>
   );

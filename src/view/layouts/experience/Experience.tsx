@@ -119,7 +119,7 @@ export default function Experience() {
           <p className="mt-5 max-w-sm text-lg leading-relaxed text-muted">
             Desde 2024 entre produto, software house e SEO técnico.
           </p>
-          <div ref={slotRef} aria-hidden="true" className="mt-8 h-[18rem] sm:h-[24rem] lg:mt-12 lg:h-auto lg:min-h-0 lg:flex-1" />
+          <div ref={slotRef} aria-hidden="true" className="mt-8 h-[min(18rem,62svh)] sm:h-[min(24rem,62svh)] lg:mt-12 lg:h-auto lg:min-h-0 lg:flex-1" />
         </div>
 
         <div className="relative lg:col-span-7 lg:col-start-6">

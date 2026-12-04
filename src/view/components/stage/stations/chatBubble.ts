@@ -89,8 +89,8 @@ export function createChatBubble(context: StationContext): Station {
 
   // Duas órbitas com mensagens passando.
   const orbits = [
-    { rx: 0.62, rz: 0.36, tilt: 1.25, roll: 0.35, speed: 0.45, count: 3 },
-    { rx: 0.5, rz: 0.5, tilt: 1.42, roll: -0.5, speed: -0.32, count: 2 },
+    { rx: 0.54, rz: 0.32, tilt: 1.25, roll: 0.35, speed: 0.45, count: 3 },
+    { rx: 0.46, rz: 0.46, tilt: 1.42, roll: -0.5, speed: -0.32, count: 2 },
   ].map((spec) => {
     const holder = new THREE.Group();
     holder.rotation.set(spec.tilt - Math.PI / 2, 0, spec.roll);

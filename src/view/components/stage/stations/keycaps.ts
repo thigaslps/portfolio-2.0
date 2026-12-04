@@ -122,8 +122,8 @@ export function createKeycaps(context: StationContext): Station {
       const drop = smoothstep(ACCENT_DROP[0], ACCENT_DROP[1], time);
       const landed = typed && time >= ACCENT_DROP[1];
       const bounce = drop < 1 ? (1 - drop) ** 2 : 0;
-      accent.position.set(XS[3], TOP + 0.09 + bounce * 0.5, -0.02);
-      (accent.material as LineMaterial).opacity = typed && drop > 0 && !landed ? enter : 0;
+      accent.position.set(XS[3], TOP + 0.09 + bounce * 0.32, -0.02);
+      (accent.material as LineMaterial).opacity = typed && drop > 0 && !landed ? enter * smoothstep(0, 0.25, drop) : 0;
       eKey.glyph.material.opacity = landed ? 0 : eKey.glyph.material.opacity;
       accentedGlyph.material.opacity = landed ? enter : 0;
 
