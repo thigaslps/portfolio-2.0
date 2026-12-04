@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { gsap } from "@/lib/gsap";
 import { placeInSlot, type Placement } from "./placement";
+import { HOLD_DELAY_MS, INTERACTIVE, PLAY_ZONE } from "./interaction";
 import { createPost } from "./post";
 import { slotPresence } from "./presence";
 import { createSky } from "./sky";
@@ -21,10 +22,6 @@ type StageOptions = {
 export type Stage = StageApi & { dispose(): void };
 
 const FOV = 35;
-/** Onde segurar o clique brinca com o objeto da seção (fora de links e campos). */
-const PLAY_ZONE = "[data-stage-play]";
-const INTERACTIVE = "a, button, input, textarea, select, label, [role='button'], [contenteditable]";
-const HOLD_DELAY_MS = 220;
 const MIN_SLOT = 48;
 /** Um objeto é montado quando o espaço dele chega a esta distância da tela (em telas). */
 const PRELOAD_SCREENS = 1.5;

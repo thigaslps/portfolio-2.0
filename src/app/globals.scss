@@ -165,6 +165,20 @@ canvas {
   }
 }
 
+/* Cursor próprio (Cursor.tsx): some o do sistema, menos em campos de texto. */
+html.has-cursor,
+html.has-cursor * {
+  cursor: none !important;
+}
+
+html.has-cursor :is(input, textarea, [contenteditable]) {
+  cursor: text !important;
+}
+
+html.has-cursor select {
+  cursor: auto !important;
+}
+
 /* Segurar o dedo nas áreas de brincar não abre o menu do sistema. */
 [data-stage-play] {
   -webkit-touch-callout: none;

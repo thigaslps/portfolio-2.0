@@ -1,6 +1,7 @@
 import { curatedProjects } from "@/data/projects";
 import { getGithubRepos } from "@/lib/github";
 import { mergeProjects } from "@/lib/mergeProjects";
+import Cursor from "@/view/components/cursor/Cursor";
 import Stage from "@/view/components/stage/Stage";
 import PartyEgg from "@/view/components/partyEgg/PartyEgg";
 import SmoothScroll from "@/view/components/smoothScroll/SmoothScroll";
@@ -27,6 +28,7 @@ export default async function Home() {
       <Topbar />
       <Stage />
       <PartyEgg />
+      <Cursor />
       <SmoothScroll>
         <main id="conteudo" tabIndex={-1} className="relative">
           <HomePage />
