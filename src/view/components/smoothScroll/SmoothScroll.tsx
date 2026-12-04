@@ -20,6 +20,10 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
           smooth: 1.1,
           effects: true,
           smoothTouch: false,
+          // Seções (tabIndex -1) só recebem foco de scrollToSection, que já rolou até elas.
+          // Sem isto o smoother centraliza a seção inteira e passa do ponto nas altas.
+          onFocusIn: (_self, event) =>
+            !(event.target instanceof Element && event.target.matches('[tabindex="-1"]')),
         });
 
     // Links internos (#secao) passam pelo smoother e levam o foco junto.
