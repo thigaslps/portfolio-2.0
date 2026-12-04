@@ -1,220 +1,107 @@
-import { useGSAP } from "@gsap/react";
-import { useLayoutEffect, useRef } from "react";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { gsap } from "gsap";
-import Image from "next/image";
+"use client";
 
-gsap.registerPlugin(ScrollTrigger);
+import Image from "next/image";
+import { useRef } from "react";
+import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
+import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
+import { useStageSection } from "@/view/components/particleStage/useStageSection";
+
+const FACTS = [
+  { term: "Hoje", detail: "ForeLegal e Simplex Analytics" },
+  { term: "Base", detail: "TypeScript, Next.js, NestJS, MySQL e PostgreSQL" },
+  { term: "Produto próprio", detail: "ChegowIA, SaaS para restaurantes" },
+  { term: "Open source", detail: "spellchecker-real-time, no npm" },
+];
 
 export default function About() {
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const refTitle = useRef<HTMLDivElement>(null);
-  const refLine = useRef<HTMLDivElement>(null);
-  const refTitleDescription = useRef<HTMLDivElement>(null);
-  const refSubtitleDescription = useRef<HTMLDivElement>(null);
-  const refPhoto = useRef<HTMLDivElement>(null);
-  const refBelt = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLElement>(null);
+  useSplitReveal(rootRef);
+  useStageSection(rootRef, () => ({ shape: "field", anchor: "center", opacity: 0.35 }));
 
-  useGSAP(() => {
-    if (refTitle.current) {
+  useGSAP(
+    () => {
+      if (prefersReducedMotion()) return;
+      const frame = rootRef.current?.querySelector("[data-photo-frame]");
+      const photo = rootRef.current?.querySelector("[data-photo]");
+      if (!frame || !photo) return;
+
+      // A foto sobe de dentro da moldura e desacelera o zoom com a rolagem.
       gsap.fromTo(
-        refTitle.current,
-        { autoAlpha: 0, y: 24 },
-        {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.65,
-          ease: "power3.out",
-          scrollTrigger: {
-            trigger: refTitle.current,
-            start: "top 84%",
-            once: true,
-          },
-        }
+        frame,
+        { yPercent: 14, autoAlpha: 0 },
+        { yPercent: 0, autoAlpha: 1, duration: 1.2, scrollTrigger: { trigger: frame, start: "top 85%", once: true } },
       );
-    }
-
-    if (refLine.current) {
       gsap.fromTo(
-        refLine.current,
-        { scaleX: 0, transformOrigin: "left center" },
-        {
-          scaleX: 1,
-          duration: 0.65,
-          ease: "power2.out",
-          scrollTrigger: {
-            trigger: refLine.current,
-            start: "top 86%",
-            once: true,
-          },
-        }
+        photo,
+        { scale: 1.18 },
+        { scale: 1, ease: "none", scrollTrigger: { trigger: frame, start: "top bottom", end: "bottom top", scrub: true } },
       );
-    }
-
-    if (refPhoto.current) {
-      gsap.fromTo(
-        refPhoto.current,
-        { autoAlpha: 0, y: 28 },
-        {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.7,
-          ease: "power3.out",
-          scrollTrigger: {
-            trigger: refPhoto.current,
-            start: "top 84%",
-            once: true,
-          },
-        }
-      );
-    }
-
-    const descriptionTargets = [
-      refTitleDescription.current,
-      refSubtitleDescription.current,
-    ].filter((target): target is HTMLDivElement => Boolean(target));
-
-    if (descriptionTargets.length > 0 && refTitleDescription.current) {
-      gsap.fromTo(
-        descriptionTargets,
-        { autoAlpha: 0, y: 28 },
-        {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.7,
-          ease: "power3.out",
-          stagger: 0.12,
-          scrollTrigger: {
-            trigger: refTitleDescription.current,
-            start: "top 84%",
-            once: true,
-          },
-        }
-      );
-    }
-
-    if (refBelt.current) {
-      gsap.to(refBelt.current, {
-        xPercent: -50,
-        duration: 28,
-        ease: "none",
-        repeat: -1,
+      gsap.from("[data-fact]", {
+        autoAlpha: 0,
+        y: 18,
+        stagger: 0.08,
+        scrollTrigger: { trigger: "[data-facts]", start: "top 85%", once: true },
       });
-    }
-  }, { scope: sectionRef });
-
-  useLayoutEffect(() => {
-    ScrollTrigger.refresh();
-  }, []);
+    },
+    { scope: rootRef },
+  );
 
   return (
-    <>
-      <div
-        id="aboutSection"
-        ref={sectionRef}
-        className="flex mb-[8rem] flex-col gap-6 pt-20 sm:pt-28"
-      >
-        <div className="w-full relative overflow-hidden py-8 sm:py-12">
-          <div
-            className="w-full"
-            style={{
-              maskImage:
-                "linear-gradient(to right, transparent 0%, black 25%, black 75%, transparent 100%), " +
-                "linear-gradient(to left, transparent 0%, black 25%, black 75%, transparent 100%)",
-              WebkitMaskImage:
-                "linear-gradient(to right, transparent 0%, black 25%, black 75%, transparent 100%), " +
-                "linear-gradient(to left, transparent 0%, black 25%, black 75%, transparent 100%)",
-            }}
+    <section
+      id="sobre"
+      ref={rootRef}
+      tabIndex={-1}
+      aria-labelledby="sobre-titulo"
+      className="relative py-[clamp(6rem,16vh,12rem)]"
+    >
+      <div className="wrap grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-6">
+        <div className="lg:col-span-6">
+          <div data-photo-frame className="overflow-hidden rounded-2xl border border-line bg-ink-2">
+            <div data-photo className="will-change-transform">
+              <Image
+                src="/profile-photo.png"
+                alt="Thiago Souza sorrindo, de camisa azul-marinho, em um escritório"
+                width={1536}
+                height={1024}
+                sizes="(min-width: 1024px) 48vw, 100vw"
+                className="block h-auto w-full"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 lg:col-start-8">
+          <h2
+            id="sobre-titulo"
+            data-split
+            data-reveal
+            className="text-[clamp(3rem,6.5vw,6rem)] font-semibold leading-[0.9] tracking-[-0.045em]"
           >
-            <div
-              ref={refBelt}
-              className="flex w-max whitespace-nowrap will-change-transform"
-            >
-              {[0, 1].map((item) => (
-                <span
-                  key={item}
-                  className="shrink-0 pr-16 font-lora text-6xl text-white/90 sm:text-7xl lg:text-8xl"
-                >
-                  Planeje. Desenvolva. Lance. Venda.
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-        <span
-          ref={refTitle}
-          className="font-inter text-generalText text-sm font-semibold uppercase tracking-[0.24em] mt-[2rem]"
-        >
-          Por trás da entrega
-        </span>
-        <div ref={refLine} className="w-full h-[1px]">
-          <div className="w-full h-[1px] bg-GreyDarkerBgColor"></div>
-        </div>
-        <div className="grid w-full min-w-0 grid-cols-1 gap-[3rem] md:grid-cols-[0.9fr_1.1fr] md:items-center">
-          <div ref={refPhoto} className="min-w-0 w-full">
-            <Image
-              src="/profile-photo.png"
-              width={500}
-              height={500}
-              alt="Foto de Thiago"
-              className="aspect-[4/5] w-full rounded-md border border-white/10 object-cover shadow-custom md:max-w-[420px]"
-            />
+            Sobre <span className="font-serif font-normal italic tracking-[-0.02em]">mim</span>
+          </h2>
+          <div className="mt-8 flex flex-col gap-5 text-lg leading-relaxed text-paper/85">
+            <p>
+              Sou o Thiago, desenvolvedor full stack. Trabalho com TypeScript de ponta a ponta:
+              Next.js, React e Vue na interface, Node.js e NestJS na API, e PHP ou Java quando o
+              projeto pede.
+            </p>
+            <p>
+              Meu foco é entregar a funcionalidade inteira: modelar o banco, escrever a regra de
+              negócio, montar a tela e acompanhar até o deploy. Foi assim que construí o ChegowIA,
+              do zero.
+            </p>
           </div>
 
-          <div className="flex w-full min-w-0 flex-col gap-6 lg:w-auto">
-            <div ref={refTitleDescription} className="min-w-0 leading-none">
-              <h2 className="break-words font-anton text-5xl leading-none text-middleGrayColor [overflow-wrap:anywhere] sm:text-6xl">
-                Desenvolvimento com visão de negócio.
-              </h2>
-            </div>
-            <div
-              ref={refSubtitleDescription}
-              className="flex min-w-0 flex-col gap-6 md:w-full"
-            >
-              <p className="break-words text-base leading-7 text-subtitleColor [overflow-wrap:anywhere]">
-                Sou Thiago, desenvolvedor fullstack. Entro no projeto para
-                conectar design, tecnologia e objetivo comercial: captar leads,
-                apresentar seu serviço com clareza e criar sistemas que não
-                travem quando a operação crescer.
-              </p>
-
-              <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="min-w-0 border-l border-generalText pl-4">
-                  <strong className="block font-anton text-3xl text-lightText">
-                    Clareza
-                  </strong>
-                  <span className="font-inter text-sm text-subtitleColor">
-                    escopo e próximos passos definidos
-                  </span>
-                </div>
-                <div className="min-w-0 border-l border-generalText pl-4">
-                  <strong className="block font-anton text-3xl text-lightText">
-                    Velocidade
-                  </strong>
-                  <span className="font-inter text-sm text-subtitleColor">
-                    páginas leves e responsivas
-                  </span>
-                </div>
-                <div className="min-w-0 border-l border-generalText pl-4">
-                  <strong className="block font-anton text-3xl text-lightText">
-                    Evolução
-                  </strong>
-                  <span className="font-inter text-sm text-subtitleColor">
-                    base pronta para novas features
-                  </span>
-                </div>
+          <dl data-facts className="mt-10 grid grid-cols-1 gap-x-6 gap-y-5 border-t border-line pt-8 sm:grid-cols-2">
+            {FACTS.map((fact) => (
+              <div key={fact.term} data-fact>
+                <dt className="label">{fact.term}</dt>
+                <dd className="mt-1.5 text-paper">{fact.detail}</dd>
               </div>
-
-              <a
-                href="#projectsSection"
-                className="inline-flex min-h-12 w-fit items-center justify-center rounded-md border border-white/20 px-5 font-inter text-sm font-bold uppercase tracking-[0.18em] text-lightText transition-colors hover:border-generalText hover:text-generalText"
-              >
-                Ver trabalhos recentes
-              </a>
-            </div>
-          </div>
+            ))}
+          </dl>
         </div>
       </div>
-    </>
+    </section>
   );
 }

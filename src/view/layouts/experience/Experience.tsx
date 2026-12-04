@@ -1,174 +1,162 @@
-import { useGSAP } from "@gsap/react";
-import Image from "next/image";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useLayoutEffect, useRef } from "react";
+"use client";
 
-gsap.registerPlugin(ScrollTrigger);
+import { useEffect, useRef, useState } from "react";
+import { ScrollTrigger, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
+import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
+import { useStageSection } from "@/view/components/particleStage/useStageSection";
+
+const EXPERIENCES = [
+  {
+    company: "Simplex Analytics",
+    role: "Desenvolvedor full stack · SEO",
+    period: "fev. 2026 - atual",
+    text: "Desenvolvimento web, melhorias técnicas de SEO e suporte a produtos digitais orientados por dados.",
+  },
+  {
+    company: "ForeLegal",
+    role: "Desenvolvedor full stack",
+    period: "out. 2024 - atual",
+    text: "Interfaces, APIs e funcionalidades de um produto jurídico, com foco em consistência e evolução contínua.",
+  },
+  {
+    company: "X Software House",
+    role: "Desenvolvedor full stack",
+    period: "ago. 2024 - nov. 2024",
+    text: "Projetos sob demanda, integração entre front-end e back-end e entregas com prazo definido.",
+  },
+];
 
 export default function Experience() {
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const containerExperienceRef = useRef<HTMLDivElement>(null);
-  const containerTitleAllExperience = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+  const [line, setLine] = useState<{ height: number; dots: number[] }>({ height: 0, dots: [] });
+  useSplitReveal(rootRef);
+  useStageSection(rootRef, () => ({ shape: "field", anchor: "right", opacity: 0.4 }));
 
-  const experienceToShow = [
-    {
-      name: "Simplex Analytics",
-      ocupation: "Desenvolvedor FullStack | SEO",
-      time: "Fev 2026 - presente",
-      highlights: "Desenvolvimento web, melhorias técnicas de SEO e suporte a produtos digitais orientados por dados.",
-    },
-    {
-      name: "ForeLegal",
-      ocupation: "Desenvolvedor FullStack",
-      time: "Out 2024 - presente",
-      highlights: "Construção de interfaces, APIs e funcionalidades para produto jurídico com foco em consistência e evolução.",
-    },
-    {
-      name: "X Software House",
-      ocupation: "Desenvolvedor FullStack",
-      time: "Ago 2024 - Nov 2024",
-      highlights: "Participação em projetos sob demanda, integração entre front-end e back-end e entregas com prazo definido.",
-    },
-  ];
-
-  useGSAP(() => {
-    const section = sectionRef.current;
-    const experiences = section
-      ? Array.from(section.querySelectorAll<HTMLDivElement>(".experience"))
-      : [];
-    const lines = section
-      ? Array.from(section.querySelectorAll<HTMLDivElement>(".lineExperience"))
-      : [];
-
-    if (containerTitleAllExperience.current) {
-      gsap.fromTo(
-        containerTitleAllExperience.current,
-        { autoAlpha: 0, y: 28 },
-        {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.7,
-          ease: "power3.out",
-          scrollTrigger: {
-            trigger: containerTitleAllExperience.current,
-            start: "top 82%",
-            once: true,
-          },
-        }
-      );
-    }
-
-    gsap.set(experiences, { autoAlpha: 0, y: 28 });
-    gsap.set(lines, { scaleX: 0, transformOrigin: "left center" });
-
-    ScrollTrigger.batch(experiences, {
-      start: "top 86%",
-      once: true,
-      onEnter: (batch) => {
-        const batchLines = batch
-          .map((experience) =>
-            experience.querySelector<HTMLDivElement>(".lineExperience")
-          )
-          .filter((line): line is HTMLDivElement => Boolean(line));
-
-        gsap.to(batch, {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.65,
-          ease: "power3.out",
-          stagger: 0.12,
-          overwrite: "auto",
-        });
-
-        gsap.to(batchLines, {
-          scaleX: 1,
-          duration: 0.55,
-          ease: "power2.out",
-          stagger: 0.12,
-          delay: 0.18,
-          overwrite: "auto",
-        });
-      },
-    });
-  }, { scope: sectionRef });
-
-  useLayoutEffect(() => {
-    ScrollTrigger.refresh();
+  // A linha do tempo é um SVG do tamanho real da lista, para o DrawSVG medir em pixels.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const measure = () => {
+      const items = Array.from(list.querySelectorAll<HTMLElement>("[data-job]"));
+      setLine({
+        height: list.offsetHeight,
+        dots: items.map((item) => item.offsetTop + 14),
+      });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    return () => observer.disconnect();
   }, []);
+
+  useGSAP(
+    () => {
+      if (!line.height || prefersReducedMotion()) return;
+      const path = rootRef.current?.querySelector("[data-timeline-path]");
+      const dots = gsap.utils.toArray<SVGCircleElement>("[data-timeline-dot]", rootRef.current);
+      const periods = gsap.utils.toArray<HTMLElement>("[data-period]", rootRef.current);
+
+      gsap.fromTo(
+        path ?? [],
+        { drawSVG: "0%" },
+        {
+          drawSVG: "100%",
+          ease: "none",
+          scrollTrigger: { trigger: listRef.current, start: "top 70%", end: "bottom 60%", scrub: 0.6 },
+        },
+      );
+
+      dots.forEach((dot, index) => {
+        gsap.fromTo(
+          dot,
+          { drawSVG: "0%" },
+          {
+            drawSVG: "100%",
+            duration: 0.8,
+            scrollTrigger: { trigger: listRef.current, start: () => `top+=${line.dots[index] - 40} 68%`, once: true },
+          },
+        );
+      });
+
+      periods.forEach((period) => {
+        gsap.to(period, {
+          duration: 1,
+          scrambleText: { text: period.dataset.period ?? "", chars: "0123456789.", speed: 0.4 },
+          scrollTrigger: { trigger: period, start: "top 85%", once: true },
+        });
+      });
+
+      ScrollTrigger.refresh();
+    },
+    { scope: rootRef, dependencies: [line.height], revertOnUpdate: true },
+  );
+
   return (
-    <>
-      <div id="experienceSection" ref={sectionRef}>
-        <div className="flex flex-col gap-[3rem]">
-          <div
-            ref={containerTitleAllExperience}
-            className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-[0.75fr_1.25fr] lg:items-end"
+    <section
+      id="experiencia"
+      ref={rootRef}
+      tabIndex={-1}
+      aria-labelledby="experiencia-titulo"
+      className="relative py-[clamp(6rem,16vh,12rem)]"
+    >
+      <div className="wrap grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-6">
+        <div className="lg:col-span-5">
+          <h2
+            id="experiencia-titulo"
+            data-split
+            data-reveal
+            className="text-[clamp(2.75rem,5.4vw,5.25rem)] font-semibold leading-[0.9] tracking-[-0.045em]"
           >
-            <div className="flex min-w-0 flex-col gap-4">
-              <div className="flex items-center gap-4">
-                <Image
-                  src={"/iconsAnimated/build.gif"}
-                  alt="gif build"
-                  width={40}
-                  height={40}
-                  unoptimized
+            Experiência
+          </h2>
+          <p className="mt-5 max-w-sm text-lg leading-relaxed text-muted">
+            Desde 2024 entre produto, software house e SEO técnico.
+          </p>
+        </div>
+
+        <div className="relative lg:col-span-7 lg:col-start-6">
+          {line.height > 0 ? (
+            <svg
+              aria-hidden="true"
+              width="24"
+              height={line.height}
+              viewBox={`0 0 24 ${line.height}`}
+              className="absolute left-0 top-0 overflow-visible"
+            >
+              <path d={`M12 0 V${line.height}`} stroke="var(--line)" strokeWidth="1" />
+              <path data-timeline-path d={`M12 0 V${line.height}`} stroke="var(--signal)" strokeWidth="1" />
+              {line.dots.map((y) => (
+                <circle
+                  key={y}
+                  data-timeline-dot
+                  cx="12"
+                  cy={y}
+                  r="6"
+                  fill="var(--ink)"
+                  stroke="var(--signal)"
+                  strokeWidth="1.5"
                 />
+              ))}
+            </svg>
+          ) : null}
 
-                <span className="text-[1.2rem] font-inter text-subtitleColor">
-                  EXPERIÊNCIA
-                </span>
-              </div>
-              <h2 className="break-words font-anton text-5xl leading-none text-lightText [overflow-wrap:anywhere] sm:text-6xl">
-                Vivência em produto, software house e performance
-              </h2>
-            </div>
-            <p className="break-words font-inter text-base leading-7 text-subtitleColor [overflow-wrap:anywhere]">
-              Já atuei em contextos diferentes, do desenvolvimento de features
-              ao cuidado com SEO técnico. Isso ajuda a enxergar o projeto além
-              da tela: performance, manutenção e objetivo comercial entram no
-              escopo desde o início.
-            </p>
-          </div>
-
-          <div
-            ref={containerExperienceRef}
-            className="grid min-w-0 grid-cols-1 gap-5"
-          >
-            {experienceToShow.map((item, index: number) => {
-              return (
-                <article
-                  className="experience grid min-w-0 grid-cols-1 gap-5 rounded-md border border-white/10 bg-white/[0.03] p-5 md:grid-cols-[0.7fr_1.3fr]"
-                  key={`div-experience-${index}`}
-                >
-                  <div className="flex min-w-0 flex-col gap-2">
-                    <span className="text-sm font-inter text-generalText">
-                      {item.time}
-                    </span>
-
-                    <span className="break-words text-2xl font-anton text-lightText [overflow-wrap:anywhere]">
-                      {item.name}
-                    </span>
-                  </div>
-
-                  <div className="flex min-w-0 flex-col gap-4">
-                    <h3 className="break-words font-anton text-4xl leading-none text-lightText [overflow-wrap:anywhere] sm:text-5xl">
-                      {item.ocupation}
-                    </h3>
-
-                    <p className="break-words font-inter text-sm leading-6 text-subtitleColor [overflow-wrap:anywhere]">
-                      {item.highlights}
-                    </p>
-
-                    <div className="lineExperience w-full h-[1px]">
-                      <div className="w-full h-[1px] bg-GreyDarkerBgColor"></div>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <ol ref={listRef} className="flex flex-col gap-16 pl-12 sm:pl-16">
+            {EXPERIENCES.map((job) => (
+              <li key={job.company} data-job className="grid gap-3">
+                <p data-period={job.period} className="font-mono text-sm text-signal">
+                  {job.period}
+                </p>
+                <h3 className="text-[clamp(2rem,4vw,3.5rem)] font-semibold leading-none tracking-[-0.035em]">
+                  {job.company}
+                </h3>
+                <p className="font-serif text-xl italic text-muted">{job.role}</p>
+                <p className="max-w-xl leading-relaxed text-paper/80">{job.text}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </div>
-    </>
+    </section>
   );
 }
