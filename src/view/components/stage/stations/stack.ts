@@ -143,6 +143,8 @@ type Layer = {
 export function createStack(context: StationContext): Station {
   const group = new THREE.Group();
   const tilt = new THREE.Group();
+  // Girada, a placa ocupa ~1,05 de largura; assim a pilha cabe no espaço dela.
+  tilt.scale.setScalar(0.86);
   group.add(tilt);
 
   const arts = [interfaceArt(), apiArt(), dataArt(), deployArt()];

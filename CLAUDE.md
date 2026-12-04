@@ -16,7 +16,8 @@ freelancer: nada de "orçamento", "briefing" ou chamada de venda.
 
 Next.js 16 (App Router, Turbopack), React 19, TypeScript estrito, Tailwind CSS 3.4 + Sass,
 GSAP 3.15 (ScrollSmoother, ScrollTrigger, SplitText, Flip, ScrambleText, DrawSVG,
-CustomEase) com `@gsap/react`, three.js (Points + ShaderMaterial, sem pós-processamento), Font Awesome,
+CustomEase) com `@gsap/react`, three.js (shaders próprios, linhas `LineSegments2` e pós-processamento
+`EffectComposer` com bloom e um passe final), Font Awesome,
 `spellchecker-real-time` (demo). Fontes via `next/font/google`: Geist, Geist Mono,
 Instrument Serif.
 
@@ -27,7 +28,8 @@ src/app/                 layout, página, globals.scss, imagens OG
 src/data/                projects.ts (curadoria e ordem), profile.ts (contatos, nav)
 src/lib/                 gsap.ts (plugins e helpers), github.ts, mergeProjects.ts (+ teste)
 src/types/               tipos de projeto e da API do GitHub
-src/view/components/     peças reutilizáveis (particleStage, smoothScroll, topBar, appFrame…)
+src/view/components/     peças reutilizáveis (stage, cursor, smoothScroll, topBar, appFrame…)
+src/view/components/stage/stations/  um objeto 3D por arquivo (buraco negro, pilha, galáxia…)
 src/view/layouts/<seção> uma pasta por seção da página
 public/projects/         prints reais em WebP
 docs/superpowers/        spec e plano do redesign
@@ -38,16 +40,24 @@ docs/superpowers/        spec e plano do redesign
 - Componentes em PascalCase, hooks `useX` em camelCase, pastas de seção em camelCase.
 - Imports com alias `@/`. Componentes de seção são `"use client"`; `page.tsx` é servidor.
 - Animação sempre via `@/lib/gsap` (registra plugins uma vez) e `useGSAP` com `scope`.
-- Palco 3D: cada seção registra uma cena com `useStageScene(id, ref, ({ top }) => alvo)`.
-  O alvo diz a forma e o espaço vazio reservado para ela (`slot`, um `div` `aria-hidden`
-  que só aparece onde há espaço livre). O diretor (`director.ts`) escolhe a cena pela
-  posição da página: vale a menor área que cruza o meio da tela, depois de um instante
-  parada nela. As seções nunca mandam o palco trocar de forma; quando o alvo muda por
-  outro motivo (hover, camada), avisam com `stageController.invalidate(id)`. Efeitos
-  pontuais seguem por `stageController` (`shockwave`, `celebrate`, `setScatter`).
-- Saltos de rolagem passam por `scrollToSection(id)`, que avisa o palco (evento
-  `section-jump`) para ir direto à cena do destino.
-- Hover que mexe no palco só conta com movimento real do mouse (`pointerMovedRecently`).
+- Palco 3D: cada seção registra uma cena com
+  `useStageScene(id, ref, () => ({ station, slot, param?, maxFrac? }))`. `station` é o
+  objeto 3D (`stations/<nome>.ts`, registrado em `stations/index.ts`), `slot` é o espaço
+  vazio reservado para ele (`div` `aria-hidden`; com dois, `visibleSlot(a, b)` pega o que
+  está na tela) e `param` é um número que a seção calcula da rolagem (camada da stack,
+  emprego da experiência). A cada quadro o palco mede o espaço e desenha o objeto ali,
+  com presença (0 a 1) e progresso (-1 a 1) calculados da posição: tudo é função da
+  rolagem, sem eventos nem diretor. O objeto é montado quando o espaço chega a 1,5 tela.
+- Objeto 3D novo: `createX(context): Station` com `object`, `update(frame)`, `dispose()` e,
+  se quiser, `burst(força)` e `lens`. Use os ajudantes de `stations/common.ts` (vidro,
+  linhas grossas, pontos de luz, texto em textura). 1 unidade = tamanho do espaço; o
+  objeto deve caber em -0,5…0,5. Cores cruas em sRGB (`ColorManagement` desligado) e luz
+  somada com cor pré-multiplicada.
+- O palco não reage a hover: o ponteiro só inclina um pouco os objetos. Efeitos pontuais
+  por `stageController` (`ripple`, `burst(cenaId)`, `celebrate`).
+- Cursor próprio (`cursor/Cursor.tsx`) só com mouse e sem movimento reduzido; as regras de
+  área de brincar e do tempo de segurar ficam em `stage/interaction.ts`, usadas pelos dois.
+- `?stage-quality=high|low` força a qualidade do palco (útil no teste headless).
 - Títulos com revelação por linha: `data-split data-reveal` + `useSplitReveal(ref)`.
 - Erros de rede do GitHub não quebram a página: `getGithubRepos()` devolve `[]` e a URL do
   repositório é derivada do nome.
@@ -62,19 +72,24 @@ docs/superpowers/        spec e plano do redesign
   destaque por título; Geist Mono para rótulos, datas e endpoints (`.label`).
 - Classes base em `globals.scss`: `.wrap`, `.label`, `.btn`, `.btn-primary`, `.btn-ghost`,
   `.chip`, `.link-draw`, `.skip-link`.
-- Movimento: ease da marca `brand` (0.16, 1, 0.3, 1); animar só `transform` e `opacity`;
-  com `prefers-reduced-motion` tudo fica no estado final, sem smoother e sem formas 3D
-  (só o nome e o céu parados).
-- Céu: estrelas em profundidade (a câmera avança com a rolagem), luzes difusas bem fracas
-  nas bordas e formas como constelações (poeira com aura + estrelas fortes ligadas por
-  linhas que seguem os traços). Luz somada com cor pré-multiplicada. Forma nunca fica
-  atrás de texto: sem espaço livre, só o céu.
+- Movimento: ease da marca `brand` (0.16, 1, 0.3, 1); animar só `transform` e `opacity`
+  no DOM; com `prefers-reduced-motion` tudo fica no estado final, sem smoother, e os
+  objetos 3D aparecem parados (o palco só redesenha quando a rolagem muda).
+- Céu: estrelas em cápsula que esticam com a velocidade da rolagem, lente gravitacional
+  do buraco negro, estrelas cadentes raras e luzes difusas bem fracas nas bordas.
+- Um objeto 3D por seção, nítido (vidro escuro com borda acesa, linhas finas, pontos de
+  luz): buraco negro (hero), balão de conversa (ChegowIA), teclas que corrigem "voce"
+  (spellchecker), servidor com GET/POST/PUT/DELETE (API Kanban), quadro Kanban (Task
+  Manager), pilha de quatro placas (stack), galáxia com os empregos (experiência) e pulsar
+  (contato). Objeto nunca fica atrás de texto: sem espaço livre, só o céu.
+- Pós-processamento: bloom leve, ondas de choque no espaço, aberração cromática pela
+  velocidade da rolagem, vinheta e granulação.
 - Alvos de toque com no mínimo 44px; foco visível com contorno `signal`.
 
 ## Modelo de dados
 
-`CuratedProject` (repo, título, tipo, contexto, resumo, destaques, stack, forma de
-partícula, mídia, links extras, `liveUrl`) + `GithubRepo` (html_url, homepage, language,
+`CuratedProject` (repo, título, tipo, contexto, resumo, destaques, stack, objeto 3D
+(`shape`), mídia, links extras, `liveUrl`) + `GithubRepo` (html_url, homepage, language,
 topics, pushed_at, stargazers_count) → `mergeProjects()` → `Project`. A ordem é a da
 curadoria; repositório fora da lista não aparece.
 
@@ -116,3 +131,14 @@ npm run build
 - 2026-12-03 · ScrollSmoother com `onFocusIn` recusando seções (`tabindex="-1"`): o foco
   que `scrollToSection` dá na seção fazia o smoother centralizá-la e parar até 1350px
   depois do começo dela.
+- 2026-12-04 · Partículas formando letras e desenhos saíram (pareciam borradas e soltas, e
+  mudavam com o hover). No lugar, um objeto 3D nítido por seção, guiado só pela rolagem.
+- 2026-12-04 · Diretor de cenas e eventos de salto removidos: cada objeto vale pela posição
+  do seu espaço na tela (presença e progresso), o que deixa o palco sempre coerente com a
+  rolagem, inclusive em saltos do menu.
+- 2026-12-04 · Buraco negro com raymarch de Schwarzschild (raios curvados e disco com
+  Doppler) em um quadrado; o nome do hero é sugado por ele ao rolar (SplitText).
+- 2026-12-04 · Pós-processamento entra (bloom, ondas, aberração): três níveis de qualidade
+  pela máquina, com queda automática se o quadro passar de 1/38 s.
+- 2026-12-04 · Espaços dos objetos limitados pela altura da tela (`min(…, 62svh)`) e o nome
+  do hero por `min(22vw, 26svh)`, para celular deitado e tablet.
