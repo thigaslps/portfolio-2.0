@@ -2,12 +2,10 @@ import type { Scene } from "./types";
 
 /** O que o palco WebGL sabe fazer. As seções só falam com ele por aqui. */
 export type StageApi = {
-  /** O alvo de uma cena mudou; o palco só reage se ela for a cena na tela. */
-  invalidate(id: string): void;
-  /** A página vai rolar até um destino: as partículas vão direto para a cena dele. */
-  jump(targetTop: number): void;
-  setScatter(value: number): void;
-  shockwave(clientX: number, clientY: number, strength?: number): void;
+  /** Ondulação do espaço-tempo a partir de um ponto da tela. */
+  ripple(clientX: number, clientY: number, strength?: number): void;
+  /** Efeito especial do objeto de uma cena (ex.: supernova do contato). */
+  burst(sceneId: string, strength?: number): void;
   party(on: boolean): void;
 };
 
@@ -17,8 +15,8 @@ const scenes = new Map<string, Scene>();
 let partyRequests = 0;
 
 /**
- * Ponte entre as seções e o palco. As seções registram cenas (onde fica cada
- * forma) e o palco decide sozinho qual mostrar, pela posição da página. O
+ * Ponte entre as seções e o palco. As seções registram cenas (qual objeto e
+ * onde ele fica) e o palco desenha cada uma conforme a posição da página. O
  * three.js carrega de forma assíncrona; sem WebGL, os pedidos não fazem nada.
  */
 export const stageController = {
@@ -31,20 +29,11 @@ export const stageController = {
   scenes(): Scene[] {
     return Array.from(scenes.values());
   },
-  scene(id: string): Scene | undefined {
-    return scenes.get(id);
+  ripple(clientX: number, clientY: number, strength?: number) {
+    api?.ripple(clientX, clientY, strength);
   },
-  invalidate(id: string) {
-    api?.invalidate(id);
-  },
-  jump(targetTop: number) {
-    api?.jump(targetTop);
-  },
-  setScatter(value: number) {
-    api?.setScatter(value);
-  },
-  shockwave(clientX: number, clientY: number, strength?: number) {
-    api?.shockwave(clientX, clientY, strength);
+  burst(sceneId: string, strength?: number) {
+    api?.burst(sceneId, strength);
   },
   /** Liga o modo festa por `ms` milissegundos, somando com outros pedidos em curso. */
   celebrate(ms: number) {

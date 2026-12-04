@@ -165,13 +165,9 @@ canvas {
   }
 }
 
-/* O nome do hero vira partículas quando o palco WebGL está pronto. */
+/* Segurar o dedo nas áreas de brincar não abre o menu do sistema. */
 [data-stage-play] {
   -webkit-touch-callout: none;
-}
-
-html[data-stage="ready"] .stage-text {
-  opacity: 0;
 }
 
 /* Partes que só ganham vida com JS começam visíveis sem ele. */

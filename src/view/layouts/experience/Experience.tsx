@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ScrollTrigger, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
-import { useStageScene } from "@/view/components/particleStage/useStageScene";
+import { useStageScene } from "@/view/components/stage/useStageScene";
 
 const EXPERIENCES = [
   {
@@ -32,8 +32,12 @@ export default function Experience() {
   const slotRef = useRef<HTMLDivElement>(null);
   const [line, setLine] = useState<{ height: number; dots: number[] }>({ height: 0, dots: [] });
   useSplitReveal(rootRef);
-  // A galáxia fica no espaço livre embaixo do título, ao lado da linha do tempo.
-  useStageScene("experiencia", rootRef, () => ({ shape: "field", slot: slotRef.current, maxFrac: 0.72 }));
+  // A galáxia fica no espaço livre embaixo do título; seus marcos acendem com a linha do tempo.
+  useStageScene("experiencia", rootRef, () => {
+    const list = listRef.current?.getBoundingClientRect();
+    const param = list ? gsap.utils.clamp(0, 1, (innerHeight * 0.62 - list.top) / Math.max(list.height, 1)) : 0;
+    return { station: "galaxy", slot: slotRef.current, param, maxFrac: 0.78 };
+  });
 
   // A linha do tempo é um SVG do tamanho real da lista, para o DrawSVG medir em pixels.
   useEffect(() => {
@@ -115,7 +119,7 @@ export default function Experience() {
           <p className="mt-5 max-w-sm text-lg leading-relaxed text-muted">
             Desde 2024 entre produto, software house e SEO técnico.
           </p>
-          <div ref={slotRef} aria-hidden="true" className="mt-12 hidden min-h-0 flex-1 lg:block" />
+          <div ref={slotRef} aria-hidden="true" className="mt-8 h-[18rem] sm:h-[24rem] lg:mt-12 lg:h-auto lg:min-h-0 lg:flex-1" />
         </div>
 
         <div className="relative lg:col-span-7 lg:col-start-6">

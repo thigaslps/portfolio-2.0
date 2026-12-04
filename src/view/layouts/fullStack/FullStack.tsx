@@ -3,12 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ScrollTrigger, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
-import { stageController } from "@/view/components/particleStage/stageController";
-import type { ShapeId } from "@/view/components/particleStage/types";
-import { useStageScene } from "@/view/components/particleStage/useStageScene";
+import { useStageScene, visibleSlot } from "@/view/components/stage/useStageScene";
 
 type Layer = {
-  shape: ShapeId;
   label: string;
   title: string;
   text: string;
@@ -17,28 +14,24 @@ type Layer = {
 
 const LAYERS: Layer[] = [
   {
-    shape: "interface",
     label: "Interface",
     title: "Telas rápidas, acessíveis e fáceis de mudar",
     text: "Painéis, lojas e páginas públicas com renderização no servidor, SEO técnico e componentes que se reaproveitam.",
     stack: ["Next.js", "React", "Vue", "TypeScript", "Tailwind CSS", "Sass", "GSAP"],
   },
   {
-    shape: "api",
     label: "API",
     title: "Regras de negócio em módulos com fronteira clara",
     text: "REST e tempo real com autenticação JWT, permissões por papel e integrações externas atrás de interfaces.",
     stack: ["Node.js", "NestJS", "Java", "Spring Boot", "PHP", "Socket.io"],
   },
   {
-    shape: "database",
     label: "Dados",
     title: "Modelagem relacional com isolamento por empresa",
     text: "Schemas versionados em migrations e o tenant aplicado no próprio ORM, para nenhuma consulta cruzar dados de clientes.",
     stack: ["MySQL", "PostgreSQL", "Prisma", "Spring Data JPA"],
   },
   {
-    shape: "deploy",
     label: "Deploy",
     title: "Do container local até o ar",
     text: "Ambiente local em Docker, deploy na Vercel e no Render, e cuidado com performance e SEO técnico depois do lançamento.",
@@ -49,22 +42,27 @@ const LAYERS: Layer[] = [
 /** Quantas telas de rolagem a seção fica presa (uma camada a cada 3/4 de tela). */
 const PIN_SCREENS = 3;
 
-/** Camada em foco para um topo de seção na tela (mesma conta do pin). */
-function layerAt(top: number): number {
-  const progress = gsap.utils.clamp(0, 0.9999, -top / (window.innerHeight * PIN_SCREENS));
-  return Math.floor(progress * LAYERS.length);
+/** Posição contínua da camada (0 a 4) para um topo de seção na tela (mesma conta do pin). */
+function layerPosition(top: number): number {
+  return gsap.utils.clamp(0, 0.9999, -top / (window.innerHeight * PIN_SCREENS)) * LAYERS.length;
 }
 
 export default function FullStack() {
   const rootRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
+  const bandRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [pinned, setPinned] = useState(true);
   const activeRef = useRef(0);
   useSplitReveal(rootRef);
-  // A forma vem da posição da seção, então um salto já cai na camada certa.
-  useStageScene("stack", rootRef, ({ top }) => ({ shape: LAYERS[layerAt(top)].shape, slot: slotRef.current }));
+  // A pilha 3D acompanha a posição da seção: cada camada se destaca na sua vez.
+  useStageScene("stack", rootRef, () => ({
+    station: "stack",
+    slot: visibleSlot(slotRef.current, bandRef.current),
+    param: rootRef.current ? layerPosition(rootRef.current.getBoundingClientRect().top) : 0,
+    maxFrac: 0.8,
+  }));
 
   useEffect(() => {
     if (prefersReducedMotion()) setPinned(false);
@@ -91,7 +89,6 @@ export default function FullStack() {
           if (step !== activeRef.current) {
             activeRef.current = step;
             setActive(step);
-            stageController.invalidate("stack");
           }
         },
       });
@@ -179,7 +176,10 @@ export default function FullStack() {
               ))}
             </ol>
 
-            <div className={pinned ? "relative mt-10 min-h-[17rem]" : "mt-10 flex flex-col gap-12"}>
+            {/* No celular e no tablet a pilha 3D fica numa faixa entre as camadas e o texto. */}
+            <div ref={bandRef} aria-hidden="true" className="mt-6 h-[clamp(9rem,26svh,17rem)] lg:hidden" />
+
+            <div className={pinned ? "relative mt-6 min-h-[15rem] lg:mt-10 lg:min-h-[17rem]" : "mt-10 flex flex-col gap-12"}>
               {LAYERS.map((layer, index) => (
                 <article
                   key={layer.label}

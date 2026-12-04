@@ -1,6 +1,9 @@
 import * as THREE from "three";
-import { STAR_Z_FAR, STAR_Z_NEAR } from "./shaders";
-import { createRng } from "./shapes";
+import { createRng } from "./random";
+
+/** Profundidade do campo de estrelas (z do mundo; a câmera fica em z positivo). */
+export const STAR_Z_FAR = -3200;
+export const STAR_Z_NEAR = 700;
 
 /**
  * Ruído fractal que se repete nas bordas (dá para rolar a nebulosa sem fim).

@@ -1,0 +1,278 @@
+import * as THREE from "three";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
+import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
+import { palette } from "../glsl";
+import { additive, over } from "../sky";
+
+/** Cores da marca em sRGB (o palco desliga a conversão de cor). Acima de 1 = brilha no bloom. */
+export const COLORS = {
+  paper: new THREE.Color(0.929, 0.918, 0.89),
+  signal: new THREE.Color(1, 0.353, 0.122),
+  amber: new THREE.Color(1, 0.725, 0.56),
+  cool: new THREE.Color(0.74, 0.82, 1),
+  muted: new THREE.Color(0.6, 0.59, 0.55),
+};
+
+export type StationContext = {
+  reduced: boolean;
+  /** 0 = máquina boa, 1 = celular ou máquina fraca, 2 = quadro lento (mínimo). */
+  tier: number;
+  noise: THREE.Texture;
+  /** Tamanho da tela em px CSS, para as linhas com espessura em px. */
+  lineResolution: THREE.Vector2;
+  pixelRatio: { value: number };
+  fonts: { sans: string; mono: string; serif: string };
+};
+
+export type StationFrame = {
+  time: number;
+  delta: number;
+  /** 0 a 1: o objeto se monta conforme o espaço dele entra na tela. */
+  presence: number;
+  /** -1 entrando por baixo, 0 centrado, 1 saindo por cima. */
+  progress: number;
+  /** Valor próprio da seção (camada da stack, avanço da linha do tempo). */
+  param: number;
+  /** Lado do espaço do objeto, em px. */
+  size: number;
+  /** Ponteiro de -1 a 1, suavizado. */
+  pointer: THREE.Vector2;
+  /** 0 a 1: carga de quem está segurando o clique nesta seção. */
+  hold: number;
+  party: number;
+};
+
+export type Station = {
+  object: THREE.Object3D;
+  update(frame: StationFrame): void;
+  /** Soltar depois de segurar, copiar o e-mail etc. */
+  burst?(strength: number): void;
+  /** Lente gravitacional nas estrelas: raio em fração do tamanho e força de 0 a 1. */
+  lens?: { radius: number; strength: number };
+  dispose(): void;
+};
+
+/** Aproxima `current` de `target` com a mesma rapidez em qualquer taxa de quadros. */
+export function damp(current: number, target: number, lambda: number, delta: number): number {
+  return current + (target - current) * (1 - Math.exp(-lambda * delta));
+}
+
+export const clamp01 = (value: number) => Math.min(Math.max(value, 0), 1);
+
+export function smoothstep(edge0: number, edge1: number, value: number): number {
+  const t = clamp01((value - edge0) / (edge1 - edge0));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Vidro escuro com a borda acesa (fresnel). Corpo translúcido cobre o céu atrás;
+ * a borda soma luz e passa do limiar do bloom.
+ */
+const glassVertex = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vView;
+  varying vec3 vLocal;
+  void main() {
+    vec4 view = modelViewMatrix * vec4(position, 1.0);
+    vNormal = normalize(normalMatrix * normal);
+    vView = normalize(-view.xyz);
+    vLocal = position;
+    gl_Position = projectionMatrix * view;
+  }
+`;
+
+const glassFragment = /* glsl */ `
+  ${palette}
+  uniform vec3 uRim;
+  uniform float uRimPower;
+  uniform float uGlow;
+  uniform float uBody;
+  uniform float uOpacity;
+  varying vec3 vNormal;
+  varying vec3 vView;
+  varying vec3 vLocal;
+  void main() {
+    vec3 n = normalize(vNormal);
+    if (!gl_FrontFacing) n = -n;
+    float facing = abs(dot(n, normalize(vView)));
+    float rim = pow(1.0 - facing, uRimPower);
+    // Luz de cima: a face superior fica um pouco mais clara.
+    float top = clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
+    vec3 body = mix(INK, DEEP * 0.9, top * 0.6) * (0.6 + top * 0.5);
+    float alpha = uBody * (0.55 + rim * 0.45) * uOpacity;
+    vec3 color = body * alpha + uRim * rim * uGlow * uOpacity;
+    gl_FragColor = vec4(color, alpha);
+  }
+`;
+
+export type GlassOptions = { rim?: THREE.Color; rimPower?: number; glow?: number; body?: number };
+
+export function glassMaterial({ rim = COLORS.paper, rimPower = 2.6, glow = 1.1, body = 0.82 }: GlassOptions = {}) {
+  return over(
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uRim: { value: rim.clone() },
+        uRimPower: { value: rimPower },
+        uGlow: { value: glow },
+        uBody: { value: body },
+        uOpacity: { value: 1 },
+      },
+      vertexShader: glassVertex,
+      fragmentShader: glassFragment,
+      side: THREE.DoubleSide,
+    }),
+  );
+}
+
+export type LineOptions = { color?: THREE.Color; width?: number; opacity?: number };
+
+/** Linhas finas com espessura real em px, nítidas em qualquer tela. */
+export function lines(
+  context: StationContext,
+  positions: number[],
+  { color = COLORS.paper, width = 1.25, opacity = 1 }: LineOptions = {},
+): LineSegments2 {
+  const geometry = new LineSegmentsGeometry();
+  geometry.setPositions(positions);
+  const material = additive(
+    new LineMaterial({ color: color.getHex(), linewidth: width, transparent: true, opacity }),
+  );
+  material.premultipliedAlpha = true;
+  material.color.copy(color);
+  // A mesma resolução para todas as linhas: muda junto com a tela.
+  material.uniforms.resolution.value = context.lineResolution;
+  const segments = new LineSegments2(geometry, material);
+  segments.frustumCulled = false;
+  return segments;
+}
+
+/** Contorno fechado (ou aberto) em pares de pontos para `lines`. */
+export function polyline(points: THREE.Vector3[], closed = true): number[] {
+  const out: number[] = [];
+  const total = closed ? points.length : points.length - 1;
+  for (let i = 0; i < total; i++) {
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    out.push(a.x, a.y, a.z, b.x, b.y, b.z);
+  }
+  return out;
+}
+
+/** Retângulo de cantos arredondados no plano xz (y fixo), centrado em (cx, cz). */
+export function roundedRect(cx: number, cz: number, w: number, d: number, r: number, y = 0, steps = 5) {
+  const points: THREE.Vector3[] = [];
+  const corners: [number, number, number][] = [
+    [cx + w / 2 - r, cz - d / 2 + r, -Math.PI / 2],
+    [cx + w / 2 - r, cz + d / 2 - r, 0],
+    [cx - w / 2 + r, cz + d / 2 - r, Math.PI / 2],
+    [cx - w / 2 + r, cz - d / 2 + r, Math.PI],
+  ];
+  for (const [x, z, start] of corners) {
+    for (let i = 0; i <= steps; i++) {
+      const angle = start + (i / steps) * (Math.PI / 2);
+      points.push(new THREE.Vector3(x + Math.cos(angle) * r, y, z + Math.sin(angle) * r));
+    }
+  }
+  return points;
+}
+
+/** Círculo no plano xz. */
+export function circle(cx: number, cz: number, radius: number, y = 0, steps = 40) {
+  return Array.from({ length: steps }, (_, i) => {
+    const angle = (i / steps) * Math.PI * 2;
+    return new THREE.Vector3(cx + Math.cos(angle) * radius, y, cz + Math.sin(angle) * radius);
+  });
+}
+
+/** Pontos de luz (pacotes, nós): posições escritas a cada quadro pela estação. */
+export function glowPoints(context: StationContext, count: number, color: THREE.Color, size = 7) {
+  const positions = new Float32Array(count * 3);
+  const strength = new Float32Array(count).fill(1);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+  geometry.setAttribute("aStrength", new THREE.BufferAttribute(strength, 1).setUsage(THREE.DynamicDrawUsage));
+  const material = additive(
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: color.clone() },
+        uSize: { value: size },
+        uPixelRatio: context.pixelRatio,
+        uOpacity: { value: 1 },
+      },
+      vertexShader: /* glsl */ `
+        attribute float aStrength;
+        uniform float uSize;
+        uniform float uPixelRatio;
+        varying float vStrength;
+        void main() {
+          vStrength = aStrength;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = uSize * uPixelRatio * (0.6 + 0.4 * aStrength);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        varying float vStrength;
+        void main() {
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          float core = 1.0 - smoothstep(0.0, 0.32, d);
+          float halo = exp(-d * d * 5.0) * 0.45;
+          float a = (core * 1.6 + halo) * vStrength * uOpacity * smoothstep(1.0, 0.8, d);
+          if (a < 0.003) discard;
+          gl_FragColor = vec4(mix(uColor, vec3(1.0), core * 0.6) * a, a);
+        }
+      `,
+    }),
+  );
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+  return { points, positions, strength, material };
+}
+
+/** Letra ou palavra nítida numa textura (para teclas e rótulos). */
+export function glyphTexture(text: string, font: string, { size = 256, weight = 600, scale = 0.62 } = {}) {
+  const canvas = document.createElement("canvas");
+  canvas.width = size * Math.max(1, Math.ceil(text.length * 0.62));
+  canvas.height = size;
+  const context = canvas.getContext("2d");
+  if (context) {
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "#fff";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.font = `${weight} ${Math.round(size * scale)}px ${font}`;
+    context.fillText(text, canvas.width / 2, canvas.height / 2 + size * 0.04);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.anisotropy = 4;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  return { texture, aspect: canvas.width / canvas.height };
+}
+
+/** Plano com uma textura de letra, somando luz. */
+export function glyphPlane(texture: THREE.Texture, width: number, height: number, color = COLORS.paper) {
+  const material = additive(
+    new THREE.MeshBasicMaterial({ map: texture, color: color.clone(), transparent: true, side: THREE.DoubleSide }),
+  );
+  // O alfa da textura vira intensidade na soma.
+  material.premultipliedAlpha = true;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+  return mesh;
+}
+
+/** Descarta geometria, material e texturas de tudo dentro de um objeto. */
+export function disposeTree(root: THREE.Object3D) {
+  root.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    mesh.geometry?.dispose();
+    const materials = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+    for (const material of materials) {
+      const map = (material as THREE.MeshBasicMaterial).map;
+      map?.dispose();
+      material.dispose();
+    }
+  });
+}

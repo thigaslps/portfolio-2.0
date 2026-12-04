@@ -2,19 +2,19 @@
 
 import { useEffect, useRef } from "react";
 import { getScrollY, prefersReducedMotion } from "@/lib/gsap";
-import type { Stage } from "./createStage";
+import type { Stage as StageInstance } from "./createStage";
 import { stageController } from "./stageController";
 
 /**
- * Canvas fixo atrás do conteúdo. O three.js só é baixado depois da primeira
- * pintura; sem WebGL o canvas fica vazio e o nome do hero continua no DOM.
+ * Canvas fixo atrás do conteúdo, com o céu e os objetos 3D de cada seção. O
+ * three.js só é baixado depois da primeira pintura; sem WebGL fica o fundo do CSS.
  */
-export default function ParticleStage() {
+export default function Stage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     let disposed = false;
-    let stage: Stage | null = null;
+    let stage: StageInstance | null = null;
     const root = document.documentElement;
 
     const start = async () => {
@@ -27,7 +27,6 @@ export default function ParticleStage() {
         reducedMotion: prefersReducedMotion(),
         getScrollY,
         getScenes: () => stageController.scenes(),
-        getScene: (id) => stageController.scene(id),
         onReady: () => {
           root.dataset.stage = "ready";
         },

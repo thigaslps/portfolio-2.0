@@ -1,4 +1,4 @@
-import type { ProjectShapeId } from "@/view/components/particleStage/types";
+import type { ProjectShapeId } from "@/view/components/stage/types";
 
 export type ProjectImage = {
   src: string;

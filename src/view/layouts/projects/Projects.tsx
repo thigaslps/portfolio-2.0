@@ -3,14 +3,11 @@
 import { useRef } from "react";
 import type { Project } from "@/types/project";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
-import FeaturedProject from "./FeaturedProject";
-import ProjectIndex from "./ProjectIndex";
+import ProjectChapter from "./ProjectChapter";
 
 export default function Projects({ projects }: { projects: Project[] }) {
   const rootRef = useRef<HTMLElement>(null);
   useSplitReveal(rootRef);
-
-  const [featured, ...others] = projects;
 
   return (
     <section
@@ -36,13 +33,9 @@ export default function Projects({ projects }: { projects: Project[] }) {
           </p>
         </header>
 
-        {featured ? <FeaturedProject project={featured} /> : null}
-
-        {others.length > 0 ? (
-          <div className="mt-[clamp(5rem,14vh,9rem)]">
-            <ProjectIndex projects={others} firstNumber={2} />
-          </div>
-        ) : null}
+        {projects.map((project, index) => (
+          <ProjectChapter key={project.repo} project={project} number={index + 1} />
+        ))}
       </div>
     </section>
   );

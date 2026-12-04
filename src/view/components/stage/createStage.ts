@@ -1,0 +1,424 @@
+import * as THREE from "three";
+import { gsap } from "@/lib/gsap";
+import { placeInSlot, type Placement } from "./placement";
+import { createPost } from "./post";
+import { slotPresence } from "./presence";
+import { createSky } from "./sky";
+import { damp, type Station, type StationContext, type StationFrame } from "./stations/common";
+import { createStation } from "./stations";
+import type { StageApi } from "./stageController";
+import type { Scene, SceneTarget, StationId } from "./types";
+
+type StageOptions = {
+  reducedMotion: boolean;
+  getScrollY: () => number;
+  getScenes: () => Scene[];
+  onReady: () => void;
+  /** O canvas parou de desenhar (contexto WebGL perdido). */
+  onLost: () => void;
+};
+
+export type Stage = StageApi & { dispose(): void };
+
+const FOV = 35;
+/** Onde segurar o clique brinca com o objeto da seção (fora de links e campos). */
+const PLAY_ZONE = "[data-stage-play]";
+const INTERACTIVE = "a, button, input, textarea, select, label, [role='button'], [contenteditable]";
+const HOLD_DELAY_MS = 220;
+const MIN_SLOT = 48;
+/** Um objeto é montado quando o espaço dele chega a esta distância da tela (em telas). */
+const PRELOAD_SCREENS = 1.5;
+
+type Quality = { tier: number; maxPixelRatio: number; bloom: boolean; samples: number; stars: number };
+
+function pickQuality(width: number, forced: string | null): Quality {
+  const cores = navigator.hardwareConcurrency ?? 4;
+  const small = width < 768 || window.matchMedia("(pointer: coarse)").matches;
+  let tier = small || cores <= 4 ? 1 : 0;
+  if (forced === "high") tier = 0;
+  if (forced === "low") tier = 2;
+  return qualityFor(tier, width);
+}
+
+function qualityFor(tier: number, width: number): Quality {
+  return {
+    tier,
+    maxPixelRatio: [1.75, 1.5, 1][tier],
+    bloom: tier < 2,
+    samples: tier < 2 ? 4 : 0,
+    stars: (width < 768 ? [1600, 1600, 900] : [3000, 2200, 1400])[tier],
+  };
+}
+
+type Live = {
+  scene: Scene;
+  stationId: StationId;
+  station: Station | null;
+  presence: number;
+  placement: Placement | null;
+};
+
+export function createStage(canvas: HTMLCanvasElement, options: StageOptions): Stage | null {
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance" });
+  } catch {
+    return null;
+  }
+  // Tudo é escrito direto em sRGB, como o CSS: o three não converte cor nenhuma.
+  THREE.ColorManagement.enabled = false;
+  renderer.setClearColor(new THREE.Color(0.043, 0.043, 0.039), 1);
+
+  const reduced = options.reducedMotion;
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  const forcedQuality = new URLSearchParams(window.location.search).get("stage-quality");
+  let quality = pickQuality(viewport.width, forcedQuality);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 12000);
+  const sky = createSky(reduced);
+  for (const object of sky.objects) scene.add(object);
+  let post = createPost(renderer, scene, camera, quality.samples);
+  post.setBloom(quality.bloom);
+
+  const rootStyle = getComputedStyle(document.documentElement);
+  const context: StationContext = {
+    reduced,
+    tier: quality.tier,
+    noise: sky.noise,
+    lineResolution: new THREE.Vector2(viewport.width, viewport.height),
+    pixelRatio: { value: 1 },
+    fonts: {
+      sans: rootStyle.getPropertyValue("--font-geist").trim() || "sans-serif",
+      mono: rootStyle.getPropertyValue("--font-geist-mono").trim() || "monospace",
+      serif: rootStyle.getPropertyValue("--font-instrument").trim() || "serif",
+    },
+  };
+
+  const lives = new Map<string, Live>();
+  const pointer = new THREE.Vector2();
+  const pointerTarget = new THREE.Vector2();
+  const lens = { x: 0, y: 0, radius: 0, strength: 0 };
+  const party = { value: 0 };
+  const hold = { pointerId: -1, timer: 0, active: false, sceneId: "", charge: { value: 0 }, x: 0, y: 0, start: 0 };
+  let time = reduced ? 2.4 : 0;
+  let lastScrollY = options.getScrollY();
+  let velocity = 0;
+  let ready = false;
+  let dirty = true;
+
+  function resize() {
+    viewport.width = window.innerWidth;
+    viewport.height = window.innerHeight;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, quality.maxPixelRatio);
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(viewport.width, viewport.height, false);
+    post.setSize(viewport.width, viewport.height, pixelRatio);
+    camera.aspect = viewport.width / viewport.height;
+    // 1 unidade do mundo = 1 px da tela no plano z = 0.
+    camera.position.z = viewport.height / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    camera.far = camera.position.z + 6000;
+    camera.updateProjectionMatrix();
+    context.lineResolution.set(viewport.width, viewport.height);
+    context.pixelRatio.value = pixelRatio;
+    sky.resize(viewport.width, viewport.height, camera.position.z, FOV, quality.stars);
+    dirty = true;
+  }
+
+  function setTier(tier: number) {
+    quality = qualityFor(tier, viewport.width);
+    context.tier = tier;
+    post.dispose();
+    post = createPost(renderer, scene, camera, quality.samples);
+    post.setBloom(quality.bloom);
+    resize();
+  }
+
+  function liveFor(entry: Scene, target: SceneTarget): Live {
+    let live = lives.get(entry.id);
+    if (live && live.scene !== entry) live.scene = entry;
+    if (live && live.stationId !== target.station) {
+      dropStation(live);
+      live.stationId = target.station;
+    }
+    if (!live) {
+      live = { scene: entry, stationId: target.station, station: null, presence: 0, placement: null };
+      lives.set(entry.id, live);
+    }
+    return live;
+  }
+
+  function dropStation(live: Live) {
+    if (!live.station) return;
+    scene.remove(live.station.object);
+    live.station.dispose();
+    live.station = null;
+  }
+
+  function mountStation(live: Live) {
+    const station = createStation(live.stationId, context);
+    if (!station) return;
+    live.station = station;
+    scene.add(station.object);
+    // Compila os shaders agora, longe da tela, para a entrada não engasgar.
+    renderer.compile(station.object, camera);
+    station.object.visible = false;
+  }
+
+  const frameState: StationFrame = {
+    time: 0,
+    delta: 0,
+    presence: 0,
+    progress: 0,
+    param: 0,
+    size: 1,
+    pointer,
+    hold: 0,
+    party: 0,
+  };
+
+  function updateStations(delta: number) {
+    const present = new Set<string>();
+    lens.strength = 0;
+    const visibleIds: string[] = [];
+
+    for (const entry of options.getScenes()) {
+      present.add(entry.id);
+      const target = entry.getTarget();
+      const live = liveFor(entry, target);
+      const rect = target.slot?.getBoundingClientRect();
+      const usable = rect && rect.width >= MIN_SLOT && rect.height >= MIN_SLOT;
+      const near =
+        usable && rect.top < viewport.height * (1 + PRELOAD_SCREENS) && rect.bottom > -viewport.height * PRELOAD_SCREENS;
+
+      if (near && !live.station) mountStation(live);
+      const view = usable ? slotPresence(rect, viewport.height) : { presence: 0, progress: 0 };
+      if (usable) live.placement = placeInSlot(rect, viewport, target.maxFrac ?? 0.72);
+      const goal = usable && live.placement ? view.presence : 0;
+      live.presence = reduced ? goal : damp(live.presence, goal, 5, delta);
+
+      const station = live.station;
+      if (!station) continue;
+      const visible = live.presence > 0.003 && live.placement !== null;
+      station.object.visible = visible;
+      if (!visible || !live.placement) continue;
+
+      const { cx, cy, size } = live.placement;
+      station.object.position.set(cx - viewport.width / 2, viewport.height / 2 - cy, 0);
+      station.object.scale.setScalar(size);
+
+      frameState.presence = live.presence;
+      frameState.progress = view.progress;
+      frameState.param = target.param ?? 0;
+      frameState.size = size;
+      frameState.hold = hold.active && hold.sceneId === entry.id ? hold.charge.value : 0;
+      station.update(frameState);
+      visibleIds.push(entry.id);
+
+      if (station.lens && station.lens.strength > lens.strength) {
+        lens.x = cx;
+        lens.y = cy;
+        lens.radius = station.lens.radius * size;
+        lens.strength = station.lens.strength;
+      }
+    }
+
+    // Seções que saíram da página (troca de layout) levam o objeto junto.
+    for (const [id, live] of lives) {
+      if (present.has(id)) continue;
+      dropStation(live);
+      lives.delete(id);
+    }
+
+    // Quais objetos estão na tela fica no DOM (ajuda a depurar e a testar).
+    const list = visibleIds.join(" ");
+    if (canvas.dataset.stations !== list) canvas.dataset.stations = list;
+  }
+
+  // Qualidade automática: se os primeiros segundos ficarem lentos, desce um degrau.
+  const pace = { frames: 0, total: 0 };
+  function watchPace(delta: number) {
+    if (forcedQuality || reduced || quality.tier >= 2) return;
+    pace.frames += 1;
+    if (pace.frames < 20) return;
+    pace.total += delta;
+    if (pace.frames < 110) return;
+    const average = pace.total / 90;
+    pace.frames = 0;
+    pace.total = 0;
+    if (average > 1 / 38) setTier(quality.tier + 1);
+  }
+
+  const timer = new THREE.Timer();
+
+  function frame(timestamp?: number) {
+    timer.update(timestamp);
+    const delta = Math.min(timer.getDelta(), 0.05);
+    const scrollY = options.getScrollY();
+    if (reduced) {
+      // Movimento reduzido: só redesenha quando a página mexe.
+      if (!dirty && scrollY === lastScrollY) return;
+    } else {
+      time += delta;
+      watchPace(delta);
+    }
+
+    const rawVelocity = delta > 0 ? (scrollY - lastScrollY) / delta : 0;
+    velocity = reduced ? 0 : damp(velocity, rawVelocity, 10, delta);
+    lastScrollY = scrollY;
+
+    pointer.x = damp(pointer.x, pointerTarget.x, 3, delta);
+    pointer.y = damp(pointer.y, pointerTarget.y, 3, delta);
+    frameState.time = time;
+    frameState.delta = delta;
+    frameState.party = party.value;
+
+    updateStations(delta);
+    sky.update({ time, scrollY, velocity, parallax: pointer, lens });
+
+    const uniforms = post.uniforms;
+    uniforms.uTime.value = time;
+    uniforms.uParty.value = party.value * 0.85;
+    uniforms.uAberration.value = Math.min(Math.abs(velocity) / 6000, 1) * 0.02;
+    uniforms.uGrain.value = reduced ? 0.02 : 0.028;
+    post.render();
+    dirty = false;
+
+    if (!ready) {
+      ready = true;
+      options.onReady();
+    }
+  }
+
+  // --- Interações -------------------------------------------------------------
+
+  function ripple(clientX: number, clientY: number, strength = 1) {
+    if (reduced) return;
+    post.ripple(clientX / viewport.width, 1 - clientY / viewport.height, time, strength);
+  }
+
+  function sceneIdAt(target: Element | null): string {
+    return target?.closest<HTMLElement>("[data-stage-scene]")?.dataset.stageScene ?? "";
+  }
+
+  const onPointerMove = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse") return;
+    pointerTarget.set((event.clientX / viewport.width) * 2 - 1, 1 - (event.clientY / viewport.height) * 2);
+  };
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (reduced || !event.isPrimary || event.button !== 0) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target || target.closest(INTERACTIVE)) return;
+    hold.pointerId = event.pointerId;
+    hold.x = event.clientX;
+    hold.y = event.clientY;
+    hold.start = performance.now();
+    hold.active = false;
+    window.clearTimeout(hold.timer);
+    if (!target.closest(PLAY_ZONE)) return;
+    if (event.pointerType === "mouse") event.preventDefault();
+    hold.sceneId = sceneIdAt(target);
+    hold.timer = window.setTimeout(() => {
+      hold.active = true;
+      navigator.vibrate?.(12);
+      gsap.to(hold.charge, { value: 1, duration: 1.8, ease: "power2.in", overwrite: true });
+    }, HOLD_DELAY_MS);
+  };
+
+  function endHold(event: PointerEvent, release: boolean) {
+    if (event.pointerId !== hold.pointerId) return;
+    window.clearTimeout(hold.timer);
+    hold.pointerId = -1;
+    const moved = Math.hypot(event.clientX - hold.x, event.clientY - hold.y);
+
+    if (!hold.active) {
+      // Toque rápido sem arrastar: ondulação.
+      if (release && moved < 8 && performance.now() - hold.start < 400) ripple(event.clientX, event.clientY, 0.8);
+      return;
+    }
+    hold.active = false;
+    const charge = hold.charge.value;
+    gsap.to(hold.charge, { value: 0, duration: 0.5, ease: "power2.out", overwrite: true });
+    if (!release) return;
+    navigator.vibrate?.([18, 40, 26]);
+    ripple(event.clientX, event.clientY, 0.8 + charge * 1.4);
+    lives.get(hold.sceneId)?.station?.burst?.(charge);
+  }
+
+  const onPointerUp = (event: PointerEvent) => endHold(event, true);
+  const onPointerCancel = (event: PointerEvent) => endHold(event, false);
+  const onPointerOut = (event: PointerEvent) => {
+    if (event.pointerType === "mouse" && !event.relatedTarget) pointerTarget.set(0, 0);
+  };
+
+  let resizeTimer = 0;
+  const onResize = () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(resize, 120);
+  };
+
+  let contextLost = false;
+  const onVisibility = () => {
+    if (contextLost) return;
+    renderer.setAnimationLoop(document.hidden ? null : frame);
+    if (!document.hidden) timer.reset();
+  };
+  const onContextLost = (event: Event) => {
+    event.preventDefault();
+    contextLost = true;
+    ready = false;
+    renderer.setAnimationLoop(null);
+    options.onLost();
+  };
+  const onContextRestored = () => {
+    contextLost = false;
+    dirty = true;
+    timer.reset();
+    renderer.setAnimationLoop(document.hidden ? null : frame);
+  };
+
+  resize();
+  window.addEventListener("resize", onResize);
+  window.addEventListener("pointermove", onPointerMove, { passive: true });
+  window.addEventListener("pointerdown", onPointerDown);
+  window.addEventListener("pointerup", onPointerUp);
+  window.addEventListener("pointercancel", onPointerCancel);
+  document.addEventListener("pointerout", onPointerOut);
+  document.addEventListener("visibilitychange", onVisibility);
+  canvas.addEventListener("webglcontextlost", onContextLost);
+  canvas.addEventListener("webglcontextrestored", onContextRestored);
+  renderer.setAnimationLoop(frame);
+
+  return {
+    ripple,
+    burst(sceneId: string, strength = 1) {
+      if (reduced) return;
+      lives.get(sceneId)?.station?.burst?.(strength);
+    },
+    party(on: boolean) {
+      if (reduced) return;
+      gsap.to(party, { value: on ? 1 : 0, duration: on ? 0.6 : 1.4, ease: "power2.inOut" });
+    },
+    dispose() {
+      renderer.setAnimationLoop(null);
+      window.clearTimeout(resizeTimer);
+      window.clearTimeout(hold.timer);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerCancel);
+      document.removeEventListener("pointerout", onPointerOut);
+      document.removeEventListener("visibilitychange", onVisibility);
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      canvas.removeEventListener("webglcontextrestored", onContextRestored);
+      gsap.killTweensOf([party, hold.charge]);
+      for (const live of lives.values()) dropStation(live);
+      lives.clear();
+      sky.dispose();
+      post.dispose();
+      renderer.dispose();
+    },
+  };
+}

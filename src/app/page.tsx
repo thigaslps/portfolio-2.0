@@ -1,7 +1,7 @@
 import { curatedProjects } from "@/data/projects";
 import { getGithubRepos } from "@/lib/github";
 import { mergeProjects } from "@/lib/mergeProjects";
-import ParticleStage from "@/view/components/particleStage/ParticleStage";
+import Stage from "@/view/components/stage/Stage";
 import PartyEgg from "@/view/components/partyEgg/PartyEgg";
 import SmoothScroll from "@/view/components/smoothScroll/SmoothScroll";
 import Topbar from "@/view/components/topBar/Topbar";
@@ -25,7 +25,7 @@ export default async function Home() {
         Pular para o conteúdo
       </a>
       <Topbar />
-      <ParticleStage />
+      <Stage />
       <PartyEgg />
       <SmoothScroll>
         <main id="conteudo" tabIndex={-1} className="relative">

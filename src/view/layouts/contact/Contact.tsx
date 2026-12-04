@@ -7,8 +7,8 @@ import { profile } from "@/data/profile";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import ArrowIcon from "@/view/components/icons/ArrowIcon";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
-import { stageController } from "@/view/components/particleStage/stageController";
-import { useStageScene } from "@/view/components/particleStage/useStageScene";
+import { stageController } from "@/view/components/stage/stageController";
+import { useStageScene } from "@/view/components/stage/useStageScene";
 
 const CHANNELS = [
   { label: "LinkedIn", url: profile.linkedin, icon: faLinkedinIn },
@@ -23,7 +23,7 @@ export default function Contact() {
   const [copied, setCopied] = useState(false);
   const resetTimer = useRef(0);
   useSplitReveal(rootRef);
-  useStageScene("contato", rootRef, () => ({ shape: "contact", slot: slotRef.current }));
+  useStageScene("contato", rootRef, () => ({ station: "pulsar", slot: slotRef.current, maxFrac: 0.7 }));
 
   useGSAP(
     () => {
@@ -49,10 +49,10 @@ export default function Contact() {
     window.clearTimeout(resetTimer.current);
     resetTimer.current = window.setTimeout(() => setCopied(false), 2400);
 
-    // Comemoração: a partir do botão, uma onda e um instante de festa no "@".
+    // Comemoração: o pulsar vira supernova e o espaço ondula a partir do botão.
     const box = copyRef.current?.getBoundingClientRect();
-    if (box) stageController.shockwave(box.left + box.width / 2, box.top + box.height / 2, 1.6);
-    stageController.celebrate(1400);
+    if (box) stageController.ripple(box.left + box.width / 2, box.top + box.height / 2, 1.6);
+    stageController.burst("contato", 1);
   };
 
   return (
@@ -115,7 +115,7 @@ export default function Contact() {
             ))}
           </ul>
         </div>
-        <div ref={slotRef} aria-hidden="true" className="hidden lg:col-span-5 lg:block" />
+        <div ref={slotRef} aria-hidden="true" className="order-first mb-8 h-[16rem] sm:h-[20rem] lg:order-none lg:col-span-5 lg:mb-0 lg:h-auto" />
       </div>
     </section>
   );

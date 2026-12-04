@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/lib/gsap";
-import { stageController } from "@/view/components/particleStage/stageController";
+import { stageController } from "@/view/components/stage/stageController";
 
 const SECRET = "thiago";
 const PARTY_MS = 8000;

@@ -2,37 +2,125 @@
 
 import { useRef } from "react";
 import { profile } from "@/data/profile";
-import { ScrollTrigger, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
+import { ScrollTrigger, SplitText, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import ArrowIcon from "@/view/components/icons/ArrowIcon";
-import { stageController } from "@/view/components/particleStage/stageController";
-import { useStageScene } from "@/view/components/particleStage/useStageScene";
+import { placeInSlot } from "@/view/components/stage/placement";
+import { useStageScene } from "@/view/components/stage/useStageScene";
+
+/** Posição de um elemento dentro de um ancestral, sem contar transformações. */
+function offsetWithin(element: HTMLElement, ancestor: HTMLElement | null) {
+  let x = 0;
+  let y = 0;
+  let node: HTMLElement | null = element;
+  while (node && node !== ancestor) {
+    x += node.offsetLeft;
+    y += node.offsetTop;
+    node = node.offsetParent as HTMLElement | null;
+  }
+  return { x, y };
+}
+
+/** O buraco negro ocupa até esta fração da altura da tela (mesmo valor no palco). */
+const HOLE_MAX = 0.74;
 
 export default function HomePage() {
   const rootRef = useRef<HTMLElement>(null);
   const nameRef = useRef<HTMLHeadingElement>(null);
-  // O nome em estrelas, letra por letra em cima do título do DOM.
-  useStageScene("inicio", rootRef, () => ({ shape: "name", slot: nameRef.current, fit: "element" }));
+  const slotRef = useRef<HTMLDivElement>(null);
+  useStageScene("inicio", rootRef, () => ({ station: "blackHole", slot: slotRef.current, maxFrac: HOLE_MAX }));
 
   useGSAP(
     () => {
-      // Ao rolar, as estrelas do nome se soltam antes de recuar para o fundo do céu.
-      ScrollTrigger.create({
-        trigger: rootRef.current,
-        start: "top top",
-        end: "bottom 30%",
-        onUpdate: (self) => stageController.setScatter(self.progress),
-      });
+      const name = nameRef.current;
+      const slot = slotRef.current;
+      if (!name || !slot) return;
 
       if (prefersReducedMotion()) {
-        gsap.set("[data-enter]", { autoAlpha: 1 });
+        gsap.set([name, "[data-enter]"], { autoAlpha: 1 });
         return;
       }
 
       gsap.fromTo(
         "[data-enter]",
         { autoAlpha: 0, y: 24 },
-        { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.09, delay: 0.9 },
+        { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.09, delay: 1.1 },
       );
+
+      // Entrada: cada letra gira de trás para a frente, como se acendesse.
+      const split = SplitText.create(name.querySelectorAll("[data-name-line]"), { type: "chars", tag: "span" });
+      gsap.set(name, { autoAlpha: 1 });
+      const intro = gsap.from(split.chars, {
+        yPercent: 60,
+        rotateX: -100,
+        autoAlpha: 0,
+        transformPerspective: 900,
+        transformOrigin: "50% 100% -60px",
+        stagger: 0.05,
+        duration: 1.5,
+        delay: 0.35,
+        ease: "expo.out",
+      });
+
+      // Saída: ao rolar, as letras caem em espiral no buraco negro, as mais perto primeiro.
+      const chars = split.chars as HTMLElement[];
+      let origins: { x: number; y: number; delay: number }[] = [];
+      const measure = () => {
+        const base = rootRef.current?.getBoundingClientRect();
+        const hole = placeInSlot(slot.getBoundingClientRect(), { width: innerWidth, height: innerHeight }, HOLE_MAX);
+        if (!base) return;
+        const raw = chars.map((char) => {
+          const offset = offsetWithin(char, rootRef.current);
+          return { x: base.left + offset.x + char.offsetWidth / 2, y: base.top + offset.y + char.offsetHeight / 2 };
+        });
+        const distances = raw.map((point) => (hole ? Math.hypot(hole.cx - point.x, hole.cy - point.y) : 0));
+        const far = Math.max(...distances, 1);
+        origins = raw.map((point, index) => ({
+          x: point.x - base.left,
+          y: point.y - base.top,
+          delay: (distances[index] / far) * 0.45,
+        }));
+      };
+
+      ScrollTrigger.create({
+        trigger: rootRef.current,
+        start: "top top",
+        end: () => `+=${innerHeight * 0.8}`,
+        onRefresh: measure,
+        onUpdate: (self) => {
+          if (intro.isActive()) intro.progress(1);
+          const base = rootRef.current?.getBoundingClientRect();
+          const hole = placeInSlot(slot.getBoundingClientRect(), { width: innerWidth, height: innerHeight }, HOLE_MAX);
+          if (!base || !hole) return;
+          chars.forEach((char, index) => {
+            const origin = origins[index];
+            if (!origin) return;
+            const local = gsap.utils.clamp(0, 1, (self.progress - origin.delay) / 0.55);
+            const t = local * local * (3 - 2 * local);
+            const dx = hole.cx - (base.left + origin.x);
+            const dy = hole.cy - (base.top + origin.y);
+            // Espiral: o vetor até o centro gira e encolhe.
+            const angle = t * 1.6;
+            const cos = Math.cos(angle);
+            const sin = Math.sin(angle);
+            const remain = 1 - t;
+            gsap.set(char, {
+              x: dx - (dx * cos - dy * sin) * remain,
+              y: dy - (dx * sin + dy * cos) * remain,
+              scale: 1 - t * 0.92,
+              rotation: t * (index % 2 ? 140 : -140),
+              opacity: 1 - gsap.utils.clamp(0, 1, (t - 0.55) / 0.45),
+            });
+          });
+        },
+      });
+
+      // O texto de baixo sobe e some antes de a próxima seção chegar.
+      gsap.to("[data-hero-foot]", {
+        y: -60,
+        autoAlpha: 0,
+        ease: "none",
+        scrollTrigger: { trigger: rootRef.current, start: "top top", end: () => `+=${innerHeight * 0.55}`, scrub: true },
+      });
     },
     { scope: rootRef },
   );
@@ -44,58 +132,64 @@ export default function HomePage() {
       tabIndex={-1}
       data-stage-play
       aria-label="Apresentação"
-      className="relative flex min-h-[100svh] flex-col justify-end pb-10 pt-[calc(var(--nav-h)+2rem)] sm:pb-14"
+      className="relative flex min-h-[100svh] flex-col pb-10 pt-[var(--nav-h)] sm:pb-14"
     >
-      <div className="wrap">
+      {/* Espaço do buraco negro: faixa no topo no celular, metade direita no desktop. */}
+      <div
+        ref={slotRef}
+        aria-hidden="true"
+        className="pointer-events-none min-h-[36svh] flex-1 lg:absolute lg:bottom-[14%] lg:right-0 lg:top-[var(--nav-h)] lg:min-h-0 lg:w-[56%]"
+      />
+
+      <div className="wrap relative lg:mt-auto">
         <p
           data-enter
-          data-reveal
-          className="label mb-6 hidden [@media(hover:hover)]:block md:absolute md:right-[clamp(1.25rem,4vw,3.5rem)] md:top-[calc(var(--nav-h)+1.5rem)] md:mb-0"
+          className="label mb-6 hidden [@media(hover:hover)]:block md:absolute md:right-[clamp(1.25rem,4vw,3.5rem)] md:top-[-2rem] md:mb-0 lg:top-auto lg:bottom-[calc(100%+1.5rem)]"
         >
-          Clique: onda de choque · Segure: buraco negro
+          Clique: onda · Segure: buraco negro
         </p>
 
-        <h1 ref={nameRef} data-stage-name className="stage-text select-none text-paper">
+        <h1 ref={nameRef} data-reveal className="select-none text-paper">
           <span
-            data-stage-line
-            className="block text-[clamp(5rem,25vw,19rem)] font-semibold leading-[0.86] tracking-[-0.055em]"
+            data-name-line
+            className="block text-[clamp(4.5rem,22vw,15rem)] font-semibold leading-[0.86] tracking-[-0.055em]"
           >
             Thiago
           </span>
           <span
-            data-stage-line
-            className="block pl-[12vw] font-serif text-[clamp(5rem,25vw,19rem)] italic leading-[0.86] tracking-[-0.03em] md:pl-[22vw]"
+            data-name-line
+            className="block pl-[10vw] font-serif text-[clamp(4.5rem,22vw,15rem)] italic leading-[0.86] tracking-[-0.03em] md:pl-[16vw]"
           >
             Souza
           </span>
         </h1>
 
-        <div className="mt-10 grid grid-cols-1 gap-6 border-t border-line pt-6 md:mt-[6vh] md:grid-cols-12 md:gap-x-6">
-          <p data-enter data-reveal className="label md:col-span-12 lg:col-span-2 xl:col-span-3">
-            {profile.role}
-          </p>
-          <p
-            data-enter
-            data-reveal
-            className="max-w-[34rem] text-lg leading-relaxed text-paper/90 md:col-span-12 md:text-xl lg:col-span-5"
-          >
-            Construo produtos web de ponta a ponta: interface, API, banco e deploy.
-            Hoje desenvolvo na ForeLegal e na Simplex Analytics, e mantenho o
-            ChegowIA, meu SaaS para restaurantes.
-          </p>
-          <div
-            data-enter
-            data-reveal
-            className="flex flex-col gap-3 sm:flex-row md:col-span-12 lg:col-span-5 lg:items-start lg:justify-end xl:col-span-4"
-          >
-            <a href="#projetos" className="btn btn-primary">
-              Ver projetos
-              <ArrowIcon direction="down" />
-            </a>
-            <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
-              LinkedIn
-              <ArrowIcon />
-            </a>
+        <div data-hero-foot>
+          <div className="mt-10 grid grid-cols-1 gap-6 border-t border-line pt-6 md:mt-[5vh] md:grid-cols-12 md:gap-x-6">
+            <p data-enter className="label md:col-span-12 lg:col-span-2 xl:col-span-3">
+              {profile.role}
+            </p>
+            <p
+              data-enter
+              className="max-w-[34rem] text-lg leading-relaxed text-paper/90 md:col-span-12 md:text-xl lg:col-span-5"
+            >
+              Construo produtos web de ponta a ponta: interface, API, banco e deploy.
+              Hoje desenvolvo na ForeLegal e na Simplex Analytics, e mantenho o
+              ChegowIA, meu SaaS para restaurantes.
+            </p>
+            <div
+              data-enter
+              className="flex flex-col gap-3 sm:flex-row md:col-span-12 lg:col-span-5 lg:items-start lg:justify-end xl:col-span-4"
+            >
+              <a href="#projetos" className="btn btn-primary">
+                Ver projetos
+                <ArrowIcon direction="down" />
+              </a>
+              <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+                LinkedIn
+                <ArrowIcon />
+              </a>
+            </div>
           </div>
         </div>
       </div>
