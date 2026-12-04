@@ -1,36 +1,33 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Thiago Souza · Portfólio
 
-## Getting Started
+Site pessoal de desenvolvedor full stack, publicado em
+[thigasdev.vercel.app](https://thigasdev.vercel.app).
 
-First, run the development server:
+- Partículas em three.js (shader próprio) que formam o nome, mudam de forma a cada seção e
+  reagem ao cursor: clique gera uma onda de choque, segurar cria um buraco negro.
+- Projetos curados em `src/data/projects.ts` e enriquecidos no servidor pela API do GitHub
+  (linguagem, último push, estrelas), com revalidação de 1 hora.
+- Demo ao vivo do [spellchecker-real-time](https://www.npmjs.com/package/spellchecker-real-time)
+  e terminal animado com as chamadas reais da API Kanban.
+- GSAP com ScrollSmoother, ScrollTrigger, SplitText, Flip, ScrambleText e DrawSVG.
+  Com `prefers-reduced-motion`, tudo fica parado no estado final.
+
+## Rodando
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Opcional: `GITHUB_API_KEY` em `.env.local` aumenta o limite de requisições à API do GitHub.
+Sem ele, o site funciona com os dados curados.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run lint
+npm test         # regras de junção dos projetos (node --test)
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Stack
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js 16, React 19, TypeScript, Tailwind CSS, Sass, GSAP 3.15, three.js.
