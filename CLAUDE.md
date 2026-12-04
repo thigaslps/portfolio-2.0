@@ -16,7 +16,7 @@ freelancer: nada de "orçamento", "briefing" ou chamada de venda.
 
 Next.js 16 (App Router, Turbopack), React 19, TypeScript estrito, Tailwind CSS 3.4 + Sass,
 GSAP 3.15 (ScrollSmoother, ScrollTrigger, SplitText, Flip, ScrambleText, DrawSVG,
-CustomEase) com `@gsap/react`, three.js (Points + ShaderMaterial), Font Awesome,
+CustomEase) com `@gsap/react`, three.js (Points + ShaderMaterial, sem pós-processamento), Font Awesome,
 `spellchecker-real-time` (demo). Fontes via `next/font/google`: Geist, Geist Mono,
 Instrument Serif.
 
@@ -38,8 +38,16 @@ docs/superpowers/        spec e plano do redesign
 - Componentes em PascalCase, hooks `useX` em camelCase, pastas de seção em camelCase.
 - Imports com alias `@/`. Componentes de seção são `"use client"`; `page.tsx` é servidor.
 - Animação sempre via `@/lib/gsap` (registra plugins uma vez) e `useGSAP` com `scope`.
-- Seções falam com o palco 3D só por `stageController` (`go`, `shockwave`, `celebrate`) ou
-  `useStageSection(ref, () => target, opções)`.
+- Palco 3D: cada seção registra uma cena com `useStageScene(id, ref, ({ top }) => alvo)`.
+  O alvo diz a forma e o espaço vazio reservado para ela (`slot`, um `div` `aria-hidden`
+  que só aparece onde há espaço livre). O diretor (`director.ts`) escolhe a cena pela
+  posição da página: vale a menor área que cruza o meio da tela, depois de um instante
+  parada nela. As seções nunca mandam o palco trocar de forma; quando o alvo muda por
+  outro motivo (hover, camada), avisam com `stageController.invalidate(id)`. Efeitos
+  pontuais seguem por `stageController` (`shockwave`, `celebrate`, `setScatter`).
+- Saltos de rolagem passam por `scrollToSection(id)`, que avisa o palco (evento
+  `section-jump`) para ir direto à cena do destino.
+- Hover que mexe no palco só conta com movimento real do mouse (`pointerMovedRecently`).
 - Títulos com revelação por linha: `data-split data-reveal` + `useSplitReveal(ref)`.
 - Erros de rede do GitHub não quebram a página: `getGithubRepos()` devolve `[]` e a URL do
   repositório é derivada do nome.
@@ -55,7 +63,12 @@ docs/superpowers/        spec e plano do redesign
 - Classes base em `globals.scss`: `.wrap`, `.label`, `.btn`, `.btn-primary`, `.btn-ghost`,
   `.chip`, `.link-draw`, `.skip-link`.
 - Movimento: ease da marca `brand` (0.16, 1, 0.3, 1); animar só `transform` e `opacity`;
-  com `prefers-reduced-motion` tudo fica no estado final, sem smoother e sem formas 3D.
+  com `prefers-reduced-motion` tudo fica no estado final, sem smoother e sem formas 3D
+  (só o nome e o céu parados).
+- Céu: estrelas em profundidade (a câmera avança com a rolagem), luzes difusas bem fracas
+  nas bordas e formas como constelações (poeira com aura + estrelas fortes ligadas por
+  linhas que seguem os traços). Luz somada com cor pré-multiplicada. Forma nunca fica
+  atrás de texto: sem espaço livre, só o céu.
 - Alvos de toque com no mínimo 44px; foco visível com contorno `signal`.
 
 ## Modelo de dados
@@ -93,3 +106,13 @@ npm run build
   e o palco próprio substituem.
 - 2026-12-03 · Brincadeiras do palco: clique = onda de choque, segurar = buraco negro
   (só em `[data-stage-play]`), digitar "thiago" = modo festa, copiar e-mail = comemoração.
+- 2026-12-03 · Palco guiado por posição, não por eventos: com gatilhos por seção valia o
+  último evento disparado, o que mostrava a forma errada e fora de hora. Um diretor único
+  decide pela posição; saltos vão direto ao destino e o caminho é ignorado até a página
+  parar.
+- 2026-12-03 · Formas só em espaço vazio reservado (`slot`), nunca atrás de texto; a
+  nebulosa de ruído foi trocada por luzes lisas nas bordas (a primeira versão parecia
+  fumaça suja).
+- 2026-12-03 · ScrollSmoother com `onFocusIn` recusando seções (`tabindex="-1"`): o foco
+  que `scrollToSection` dá na seção fazia o smoother centralizá-la e parar até 1350px
+  depois do começo dela.
