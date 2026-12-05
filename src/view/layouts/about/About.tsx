@@ -22,14 +22,15 @@ export default function About() {
       if (prefersReducedMotion()) return;
       const frame = rootRef.current?.querySelector("[data-photo-frame]");
       const photo = rootRef.current?.querySelector("[data-photo]");
-      if (!frame || !photo) return;
+      const image = photo?.querySelector("img");
+      if (!frame || !photo || !image) return;
 
-      // A foto sobe de dentro da moldura e desacelera o zoom com a rolagem.
-      gsap.fromTo(
-        frame,
-        { yPercent: 14, autoAlpha: 0 },
-        { yPercent: 0, autoAlpha: 1, duration: 1.2, scrollTrigger: { trigger: frame, start: "top 85%", once: true } },
-      );
+      // A moldura sobe por cima do planeta e a foto acende dentro dela; o zoom desacelera
+      // com a rolagem. A moldura nunca fica transparente: é ela que esconde a metade de
+      // baixo do planeta.
+      const enter = { trigger: frame, start: "top 85%", once: true };
+      gsap.fromTo(frame, { yPercent: 14 }, { yPercent: 0, duration: 1.2, scrollTrigger: enter });
+      gsap.fromTo(image, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.2, ease: "power2.out", scrollTrigger: enter });
       gsap.fromTo(
         photo,
         { scale: 1.18 },

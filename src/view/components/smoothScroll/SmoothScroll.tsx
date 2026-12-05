@@ -3,6 +3,7 @@
 import { ReactNode, useRef } from "react";
 import {
   ScrollSmoother,
+  ScrollTrigger,
   prefersReducedMotion,
   scrollToSection,
   useGSAP,
@@ -40,9 +41,11 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
       if (!id || !target) return;
 
       event.preventDefault();
-      // Salto longo vira viagem pelo espaço no palco.
+      // Salto longo vira viagem pelo espaço no palco, só quando o smoother anima o caminho:
+      // no toque (`smoothTouch: false`) o salto é instantâneo e o borrão viria depois de chegar.
       const distance = target.getBoundingClientRect().top;
-      if (Math.abs(distance) > window.innerHeight * 0.6) stageController.warp(distance);
+      const travels = smoother !== null && ScrollTrigger.isTouch !== 1;
+      if (travels && Math.abs(distance) > window.innerHeight * 0.6) stageController.warp(distance);
       scrollToSection(id);
     };
 

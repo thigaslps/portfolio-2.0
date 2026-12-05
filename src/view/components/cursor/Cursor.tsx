@@ -116,9 +116,10 @@ export default function Cursor() {
         const away =
           pointer.x < rect.left - 2 || pointer.x > rect.right + 2 || pointer.y < rect.top - 2 || pointer.y > rect.bottom + 2;
         if (away) {
-          // A página rolou e tirou o botão de baixo do ponteiro parado.
-          release();
-          hover = stateFor(document.elementFromPoint(pointer.x, pointer.y));
+          // A página rolou e tirou o botão de baixo do ponteiro parado (talvez pondo outro).
+          const under = document.elementFromPoint(pointer.x, pointer.y);
+          hover = stateFor(under);
+          switchTo(under);
           render();
           return;
         }
@@ -163,12 +164,16 @@ export default function Cursor() {
         gsap.to(frame, { scaleX: RING / width, scaleY: RING / height, opacity: 0, duration: 0.3, ease: "power2.out" });
       }
 
+      /** Engata o ímã do botão embaixo do ponteiro (ou solta, se não há). */
+      const switchTo = (target: EventTarget | null) => {
+        const next = magnetFor(target);
+        if (next === magnet) return;
+        release();
+        if (next) engage(next);
+      };
+
       const track = (event: PointerEvent) => {
-        const next = magnetFor(event.target);
-        if (next !== magnet) {
-          release();
-          if (next) engage(next);
-        }
+        switchTo(event.target);
         if (!magnet) return;
         const rect = magnet.getBoundingClientRect();
         const pull = pullOf(magnet);
@@ -206,6 +211,7 @@ export default function Cursor() {
       const onOver = (event: PointerEvent) => {
         if (event.pointerType !== "mouse") return;
         hover = stateFor(event.target);
+        switchTo(event.target);
         render();
       };
 

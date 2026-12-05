@@ -171,6 +171,15 @@ html.has-cursor * {
   cursor: none !important;
 }
 
+/*
+ * Máscara de cada linha dos títulos (useSplitReveal): com o line-height apertado dos
+ * títulos ela cortava as descendentes (g, j, p, y). A folga embaixo não muda o layout.
+ */
+.split-line-mask {
+  padding-bottom: 0.18em;
+  margin-bottom: -0.18em;
+}
+
 /* Botões magnéticos: o cursor (cursor/Cursor.tsx) puxa o botão por estas variáveis. */
 html.has-cursor :is(.btn, [data-magnetic]) {
   translate: var(--mx, 0px) var(--my, 0px);

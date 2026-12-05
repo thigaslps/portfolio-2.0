@@ -21,11 +21,13 @@ export function useSplitReveal(scope: RefObject<HTMLElement | null>) {
         SplitText.create(target, {
           type: "lines, words, chars",
           mask: "lines",
+          // A máscara ganha a classe `split-line-mask` (folga para g, j, p e y em globals.scss).
+          linesClass: "split-line",
           autoSplit: true,
           onSplit(self) {
             gsap.set(target, { autoAlpha: 1 });
             return gsap.from(self.chars, {
-              yPercent: 115,
+              yPercent: 125,
               rotateX: -95,
               transformPerspective: 700,
               transformOrigin: "50% 100% -0.2em",

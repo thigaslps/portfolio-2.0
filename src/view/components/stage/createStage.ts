@@ -71,7 +71,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   renderer.setClearColor(new THREE.Color(0.043, 0.043, 0.039), 1);
 
   const reduced = options.reducedMotion;
-  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  // Largura sem a barra de rolagem: é a do canvas (`fixed inset-0`) e a que o
+  // getBoundingClientRect usa. Com innerWidth tudo saía esticado alguns px.
+  const viewport = { width: document.documentElement.clientWidth, height: window.innerHeight };
   const forcedQuality = new URLSearchParams(window.location.search).get("stage-quality");
   let quality = pickQuality(viewport.width, forcedQuality);
 
@@ -116,7 +118,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   let dirty = true;
 
   function resize() {
-    viewport.width = window.innerWidth;
+    viewport.width = document.documentElement.clientWidth;
     viewport.height = window.innerHeight;
     const pixelRatio = Math.min(window.devicePixelRatio || 1, quality.maxPixelRatio);
     renderer.setPixelRatio(pixelRatio);

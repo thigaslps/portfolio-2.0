@@ -95,6 +95,8 @@ type Live = {
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> | null;
   uniforms: Uniforms | null;
   loading: boolean;
+  /** A imagem não decodificou: fica a do DOM, sem tentar de novo a cada quadro. */
+  failed: boolean;
   /** -1 = ainda não entrou; 0 a 1 = entrando; a entrada só toca se o print estava pronto antes. */
   reveal: number;
 };
@@ -179,6 +181,7 @@ export function createPrints(renderer: THREE.WebGLRenderer, camera: THREE.Camera
       })
       .catch(() => {
         live.loading = false;
+        live.failed = true;
       });
   }
 
@@ -206,12 +209,12 @@ export function createPrints(renderer: THREE.WebGLRenderer, camera: THREE.Camera
       for (const element of elements) {
         let live = lives.get(element);
         if (!live) {
-          live = { element, mesh: null, uniforms: null, loading: false, reveal: 1 };
+          live = { element, mesh: null, uniforms: null, loading: false, failed: false, reveal: 1 };
           lives.set(element, live);
         }
         const rect = element.getBoundingClientRect();
         const near = rect.bottom > -height && rect.top < height * 2.5 && rect.width > 0;
-        if (near && !live.mesh && !live.loading) load(live);
+        if (near && !live.mesh && !live.loading && !live.failed) load(live);
         const mesh = live.mesh;
         const uniforms = live.uniforms;
         if (!mesh || !uniforms) continue;
