@@ -31,6 +31,7 @@ const finalShader = {
     uTime: { value: 0 },
     uRipples: { value: Array.from({ length: RIPPLES }, () => new THREE.Vector4(0, 0, -10, 0)) },
     uAberration: { value: 0 },
+    uWarp: { value: 0 },
     uParty: { value: 0 },
     uGrain: { value: 0.028 },
   },
@@ -47,6 +48,7 @@ const finalShader = {
     uniform float uTime;
     uniform vec4 uRipples[${RIPPLES}];
     uniform float uAberration;
+    uniform float uWarp;
     uniform float uParty;
     uniform float uGrain;
     varying vec2 vUv;
@@ -93,11 +95,21 @@ const finalShader = {
         texture2D(tDiffuse, uv - shift).b
       ));
 
+      // Salto pelo menu: desfoque radial, tudo puxado para o centro.
+      if (uWarp > 0.001) {
+        vec3 trail = vec3(0.0);
+        for (int i = 1; i <= 8; i++) {
+          vec2 tap = uv - centered * float(i) / 8.0 * 0.09 * uWarp;
+          trail += safeColor(texture2D(tDiffuse, tap).rgb);
+        }
+        color = mix(color, trail / 8.0, min(uWarp * 1.2, 0.85));
+      }
+
       color = mix(color, hueRotate(color, uTime * 2.4), uParty);
       color = softClip(color);
 
       vec2 v = (vUv - 0.5) * vec2(aspect, 1.0);
-      color *= mix(0.78, 1.0, smoothstep(1.05, 0.35, length(v)));
+      color *= mix(0.78 - uWarp * 0.3, 1.0, smoothstep(1.05, 0.35 - uWarp * 0.2, length(v)));
       color += (hash(vUv * uViewport + fract(uTime * 7.3) * 91.0) - 0.5) * uGrain;
       gl_FragColor = vec4(max(color, 0.0), 1.0);
     }

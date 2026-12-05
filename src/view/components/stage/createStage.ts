@@ -100,6 +100,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   const pointerTarget = new THREE.Vector2();
   const lens = { x: 0, y: 0, radius: 0, strength: 0 };
   const party = { value: 0 };
+  const warp = { value: 0, direction: 1 };
   const hold = { pointerId: -1, timer: 0, active: false, sceneId: "", charge: { value: 0 }, x: 0, y: 0, start: 0 };
   let time = reduced ? 2.4 : 0;
   let lastScrollY = options.getScrollY();
@@ -286,12 +287,13 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     frameState.party = party.value;
 
     updateStations(delta);
-    sky.update({ time, scrollY, velocity, parallax: pointer, lens });
+    sky.update({ time, scrollY, velocity, parallax: pointer, lens, warp });
 
     const uniforms = post.uniforms;
     uniforms.uTime.value = time;
     uniforms.uParty.value = party.value * 0.85;
-    uniforms.uAberration.value = Math.min(Math.abs(velocity) / 6000, 1) * 0.02;
+    uniforms.uAberration.value = Math.min(Math.abs(velocity) / 6000, 1) * 0.02 + warp.value * 0.03;
+    uniforms.uWarp.value = warp.value;
     uniforms.uGrain.value = reduced ? 0.02 : 0.028;
     post.render();
     dirty = false;
@@ -408,6 +410,16 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       if (reduced) return;
       lives.get(sceneId)?.station?.burst?.(strength);
     },
+    warp(direction: number) {
+      if (reduced) return;
+      warp.direction = Math.sign(direction) || 1;
+      // Acelera rápido e freia devagar, no tempo que o smoother leva para chegar.
+      gsap.killTweensOf(warp);
+      gsap
+        .timeline()
+        .to(warp, { value: 1, duration: 0.3, ease: "power2.in" })
+        .to(warp, { value: 0, duration: 1.05, ease: "power3.out" });
+    },
     party(on: boolean) {
       if (reduced) return;
       gsap.to(party, { value: on ? 1 : 0, duration: on ? 0.6 : 1.4, ease: "power2.inOut" });
@@ -425,7 +437,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       document.removeEventListener("visibilitychange", onVisibility);
       canvas.removeEventListener("webglcontextlost", onContextLost);
       canvas.removeEventListener("webglcontextrestored", onContextRestored);
-      gsap.killTweensOf([party, hold.charge]);
+      gsap.killTweensOf([party, hold.charge, warp]);
       for (const live of lives.values()) dropStation(live);
       lives.clear();
       sky.dispose();

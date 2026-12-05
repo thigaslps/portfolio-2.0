@@ -53,6 +53,8 @@ const starVertex = /* glsl */ `
   uniform vec2 uParallax;
   /** Buraco negro: centro (px, y para cima), raio de Einstein (px) e força. */
   uniform vec4 uLens;
+  /** Salto pelo menu: as estrelas viram riscos e acendem. */
+  uniform float uWarp;
   varying float vAlpha;
   varying vec3 vColor;
 
@@ -107,7 +109,9 @@ const starVertex = /* glsl */ `
     float fade = smoothstep(0.0, 0.15, depth) * smoothstep(1.0, 0.85, depth);
     float twinkle = 0.72 + 0.28 * sin(uTime * (0.5 + aRand.y * 2.4) + aRand.x * 6.2831);
     float bright = mix(0.22, 1.15, aRand.z * aRand.z * aRand.z);
-    vAlpha = fade * twinkle * bright * gain;
+    // No salto o rastro fica longo e espalharia a luz até sumir: devolve o brilho.
+    float spread = min((vRadius + vLen * 0.22) / vRadius * 0.3, 14.0);
+    vAlpha = fade * twinkle * bright * gain * mix(1.0, max(spread, 1.0) * 1.6, uWarp);
     vec3 tint = aRand.y > 0.8 ? COOL : (aRand.y < 0.08 ? AMBER : PAPER);
     vColor = mix(PAPER, tint, 0.75);
   }
@@ -205,6 +209,8 @@ export type SkyFrame = {
   parallax: THREE.Vector2;
   /** Buraco negro na tela: centro em px (y para baixo), raio de Einstein em px e força. */
   lens: { x: number; y: number; radius: number; strength: number };
+  /** Salto pelo menu: força (0 a 1) e sentido (1 = descendo). */
+  warp: { value: number; direction: number };
 };
 
 export type Sky = {
@@ -253,6 +259,7 @@ export function createSky(reduced: boolean): Sky {
     uSize: { value: 1.1 },
     uParallax: { value: new THREE.Vector2() },
     uLens: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uWarp: { value: 0 },
   };
   const stars = new THREE.Mesh(
     starGeometry,
@@ -318,8 +325,11 @@ export function createSky(reduced: boolean): Sky {
       starUniforms.uTravel.value = frame.scrollY * 0.32;
       starUniforms.uLift.value = frame.scrollY * 0.12;
       // Rastro: onde a estrela estava um instante atrás (warp na rolagem rápida).
-      const streak = Math.max(-1200, Math.min(1200, frame.velocity * 0.32 * 0.06));
+      const scrollStreak = Math.max(-1200, Math.min(1200, frame.velocity * 0.32 * 0.06));
+      // No salto o rastro vai bem além do da rolagem: viagem na velocidade da luz.
+      const streak = scrollStreak + frame.warp.value * frame.warp.direction * 2600;
       starUniforms.uStreak.value = Math.abs(streak) < 6 ? 0 : streak;
+      starUniforms.uWarp.value = frame.warp.value;
       starUniforms.uLiftStreak.value = starUniforms.uStreak.value * 0.375;
       const { lens } = frame;
       starUniforms.uLens.value.set(lens.x, viewport.y - lens.y, lens.radius, lens.strength);

@@ -7,6 +7,7 @@ import {
   scrollToSection,
   useGSAP,
 } from "@/lib/gsap";
+import { stageController } from "@/view/components/stage/stageController";
 
 export default function SmoothScroll({ children }: { children: ReactNode }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -35,9 +36,13 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
         'a[href^="#"]',
       );
       const id = anchor?.getAttribute("href")?.slice(1);
-      if (!id || !document.getElementById(id)) return;
+      const target = id ? document.getElementById(id) : null;
+      if (!id || !target) return;
 
       event.preventDefault();
+      // Salto longo vira viagem pelo espaço no palco.
+      const distance = target.getBoundingClientRect().top;
+      if (Math.abs(distance) > window.innerHeight * 0.6) stageController.warp(distance);
       scrollToSection(id);
     };
 

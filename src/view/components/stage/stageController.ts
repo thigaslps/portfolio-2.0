@@ -6,6 +6,8 @@ export type StageApi = {
   ripple(clientX: number, clientY: number, strength?: number): void;
   /** Efeito especial do objeto de uma cena (ex.: supernova do contato). */
   burst(sceneId: string, strength?: number): void;
+  /** Salto pelo menu: estrelas em riscos e desfoque radial. 1 = descendo, -1 = subindo. */
+  warp(direction: number): void;
   party(on: boolean): void;
 };
 
@@ -55,6 +57,9 @@ export const stageController = {
   },
   burst(sceneId: string, strength?: number) {
     api?.burst(sceneId, strength);
+  },
+  warp(direction: number) {
+    api?.warp(direction);
   },
   /** Liga o modo festa por `ms` milissegundos, somando com outros pedidos em curso. */
   celebrate(ms: number) {
