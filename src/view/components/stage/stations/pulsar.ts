@@ -220,7 +220,7 @@ export function createPulsar(context: StationContext): Station {
   group.add(shell);
 
   const nova = { value: 0 };
-  const state = { angle: 0, speed: 2.4, charge: 0 };
+  const state = { angle: 0, speed: 2.4, charge: 0, phase: 0 };
   // Cada pulso acende o botão do e-mail quando a frente passa por ele (a luz anda na
   // frente dos anéis, que somem cedo).
   const light = { x: 0, y: 0, span: 0, power: 0, reach: 1, wave: -1 };
@@ -248,18 +248,18 @@ export function createPulsar(context: StationContext): Station {
       (field.material as LineMaterial).opacity = smoothstep(0.4, 1, enter) * 0.4 * reform;
       star.scale.setScalar(0.3 + smoothstep(0, 0.7, enter) * 0.7);
 
-      // Um pulso a cada 1,1 s (mais rápido segurando).
+      // Um pulso a cada 1,1 s (mais rápido segurando). A fase anda somando: tirada do
+      // tempo dividido pelo período, ela pulava quando o período muda.
+      if (!context.reduced) state.phase = (state.phase + frame.delta / (1.1 / (1 + boost * 1.5))) % 1;
       rings.forEach((ring, index) => {
-        const period = 1.1 / (1 + boost * 1.5);
-        const age = context.reduced ? 0.35 + index * 0.25 : ((frame.time / period + index / RINGS) / 1) % 1;
+        const age = context.reduced ? 0.35 + index * 0.25 : (state.phase + index / RINGS) % 1;
         const radius = 0.06 + age * 0.4;
         ring.scale.setScalar(radius);
         (ring.material as LineMaterial).opacity = (1 - age) ** 2 * 0.65 * smoothstep(0.5, 1, enter) * reform;
       });
 
-      const pulse = 1.1 / (1 + boost * 1.5);
       light.power = power * (0.9 + boost * 0.5) + Math.max(0, 1 - nova.value * 2.2) * Math.sign(nova.value) * 1.5;
-      light.wave = context.reduced ? -1 : ((frame.time / pulse) % 1) * 1.8;
+      light.wave = context.reduced ? -1 : state.phase * 1.8;
 
       const age = nova.value;
       shellUniforms.uAge.value = age;

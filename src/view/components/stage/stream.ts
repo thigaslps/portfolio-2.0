@@ -191,15 +191,20 @@ export function createStream(count: number): Stream {
   mesh.visible = false;
 
   const rng = createRng(31);
-  const shapes = new WeakMap<Station, Float32Array>();
+  const sampled = new WeakMap<Station, Float32Array>();
   let pair = "";
 
+  /**
+   * Pontos da forma, ordenados por ângulo. `shape()` é amostrado de novo a cada travessia
+   * (o pulsar e a galáxia mudam com o tempo); a amostra das malhas, que não mudam, fica
+   * guardada.
+   */
   function shapeOf(station: Station): Float32Array {
-    let shape = shapes.get(station);
+    if (station.shape) return byAngle(station.shape(count, rng), count);
+    let shape = sampled.get(station);
     if (!shape) {
-      const raw = station.shape?.(count, rng) ?? sampleShape(station.object, count, rng);
-      shape = byAngle(raw, count);
-      shapes.set(station, shape);
+      shape = byAngle(sampleShape(station.object, count, rng), count);
+      sampled.set(station, shape);
     }
     return shape;
   }
@@ -249,7 +254,11 @@ export function createStream(count: number): Stream {
         (frame.transit <= 0 && frame.from.presence > 0.99) ||
         (frame.transit >= 1 && frame.to.presence > 0.99);
       mesh.visible = !settled;
-      if (!frame || settled) return;
+      if (!frame || settled) {
+        // A próxima travessia, mesmo que do mesmo par, sai da forma de agora.
+        pair = "";
+        return;
+      }
 
       const key = `${frame.from.key}>${frame.to.key}`;
       if (key !== pair) {

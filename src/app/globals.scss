@@ -267,6 +267,11 @@ html.has-cursor * {
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
+  user-select: none;
+
+  &::before {
+    content: attr(data-char);
+  }
 }
 
 /* Botões magnéticos: o cursor (cursor/Cursor.tsx) puxa o botão por estas variáveis. */

@@ -114,28 +114,6 @@ export function shapeOf(count: number, rng: Rng, parts: ShapePart[]): Float32Arr
   return out;
 }
 
-/** Junta formas já amostradas, cada uma com sua parte dos pontos. */
-export function mergeShapes(count: number, rng: Rng, parts: { weight: number; sample: (count: number) => Float32Array }[]) {
-  const out = new Float32Array(count * 3);
-  const total = parts.reduce((sum, part) => sum + part.weight, 0);
-  let offset = 0;
-  parts.forEach((part, index) => {
-    const share = index === parts.length - 1 ? count - offset : Math.round((count * part.weight) / total);
-    out.set(part.sample(share), offset * 3);
-    offset += share;
-  });
-  // Embaralha para as partes não saírem em blocos.
-  for (let i = count - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    for (let k = 0; k < 3; k++) {
-      const swap = out[i * 3 + k];
-      out[i * 3 + k] = out[j * 3 + k];
-      out[j * 3 + k] = swap;
-    }
-  }
-  return out;
-}
-
 export function onSphere(rng: Rng, radius: number): [number, number, number] {
   const z = rng() * 2 - 1;
   const angle = rng() * Math.PI * 2;

@@ -1,4 +1,4 @@
-import { ScrollSmoother, gsap, prefersReducedMotion, scrollToSection } from "@/lib/gsap";
+import { ScrollSmoother, ScrollTrigger, gsap, prefersReducedMotion, scrollToSection } from "@/lib/gsap";
 import { crunchFade, crunchScale } from "./crunch";
 import { stageController } from "./stageController";
 
@@ -20,6 +20,7 @@ function viewportCenter(wrapper: HTMLElement): string {
  * Big Crunch do "Voltar ao topo": a página e o palco caem juntos num ponto (a mesma
  * escala nos dois), o topo volta com a tela escura e o universo renasce do ponto,
  * com a abertura do hero tocando de novo. Sem palco ou com movimento reduzido, só rola.
+ * Roda fora de componente (como `scrollToSection`): tudo o que muda é desfeito no fim.
  */
 export function bigCrunch(): void {
   if (running) return;
@@ -35,6 +36,13 @@ export function bigCrunch(): void {
   const header = document.querySelector<HTMLElement>("[data-topbar]");
   const crunch = stageController.crunch;
   const fading = header ? [wrapper, header] : [wrapper];
+  // Invisível, a página não pode receber clique nem foco (o `inert` sai no fim).
+  const setInert = (on: boolean) => fading.forEach((element) => (element.inert = on));
+  // Um refresh no meio (resize, rotação) mede tudo encolhido: refaz no fim, sem a escala.
+  let refreshed = false;
+  const onRefresh = () => {
+    refreshed = true;
+  };
 
   let rising = false;
   const apply = () => {
@@ -47,11 +55,17 @@ export function bigCrunch(): void {
     crunch.bang = 0;
     gsap.set(fading, { clearProps: "opacity" });
     gsap.set(wrapper, { clearProps: "transform,transformOrigin" });
+    setInert(false);
+    document.getElementById("inicio")?.focus({ preventScroll: true });
+    ScrollTrigger.removeEventListener("refresh", onRefresh);
+    if (refreshed) ScrollTrigger.refresh();
     running = false;
   };
 
   // Rolar no meio da queda não leva a lugar nenhum: tudo volta ao topo.
   smoother.paused(true);
+  setInert(true);
+  ScrollTrigger.addEventListener("refresh", onRefresh);
   gsap.set(wrapper, { transformOrigin: viewportCenter(wrapper) });
   gsap
     .timeline({ onComplete: finish, onInterrupt: finish })

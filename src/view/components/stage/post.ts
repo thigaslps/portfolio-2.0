@@ -121,7 +121,7 @@ const finalShader = {
         // com um anel de luz no limite.
         vec2 inside = step(vec2(0.0), uv) * step(uv, vec2(1.0));
         float limit = uCrunchScale * 0.5 * sqrt(aspect * aspect + 1.0) * mix(1.0, 0.78, uCrunch);
-        color *= inside.x * inside.y * smoothstep(limit, limit * 0.72, r);
+        color *= inside.x * inside.y * (1.0 - smoothstep(limit * 0.72, limit, r));
         float rim = (r - limit * 0.86) / (0.0015 + limit * 0.01);
         color += vec3(1.0, 0.725, 0.56) * exp(-rim * rim) * sin(3.14159 * min(uCrunch, 1.0)) * 0.9;
         // O ponto: tudo o que sobrou do universo.

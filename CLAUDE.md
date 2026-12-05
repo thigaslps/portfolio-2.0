@@ -51,7 +51,8 @@ docs/superpowers/        spec e plano do redesign
 - Objeto 3D novo: `createX(context): Station` com `object`, `update(frame)`, `dispose()` e,
   se quiser, `burst(força)`, `lens`, `light` (a luz que ele joga nas bordas da página; sem
   ela, sai do centro com a cor de `STATION_TINTS`) e `shape(n, rng)` (pontos da forma para a
-  matéria que viaja; sem ele, `sampleShape` tira das linhas e malhas, e
+  matéria que viaja, amostrados de novo a cada travessia; sem ele, `sampleShape` tira das
+  linhas e malhas uma vez só, e
   `userData.shape = false` deixa uma parte de fora). Use os ajudantes de
   `stations/common.ts` (vidro, linhas grossas, pontos de luz, texto em textura). 1 unidade = tamanho do espaço; o
   objeto deve caber em -0,5…0,5. Cores cruas em sRGB (`ColorManagement` desligado) e luz
@@ -67,7 +68,10 @@ docs/superpowers/        spec e plano do redesign
 - Big Crunch (`bigCrunch.ts`, no "Voltar ao topo"): escala o wrapper do smoother
   (`ScrollSmoother.get().wrapper()`, o que fica `fixed`; não o `#smooth-wrapper`) e o passe
   final com a mesma `crunchScale`; o palco tira a escala das medidas (`unscaleRect`), a
-  rolagem fica pausada e `stageController.onRebirth` toca a abertura do hero de novo.
+  rolagem fica pausada, a página fica `inert` e `stageController.onRebirth` toca a abertura
+  do hero de novo. É a exceção ao `useGSAP`: efeito da página inteira, fora de componente
+  (como `scrollToSection`), que desfaz tudo no fim e refaz o `ScrollTrigger.refresh` se
+  houve um no meio.
 - Luz na página: `<Glint />` (`stage/Glint.tsx`) dentro de um pai `relative` (`inside` em
   moldura com `overflow-hidden`, que corta a borda). O palco mede o pai e move brilho e
   reflexo só com `transform`/`opacity`; apagada, a borda fica `display: none` (camada parada

@@ -37,7 +37,7 @@ export default function HomePage() {
   useStageScene("inicio", rootRef, () => ({ station: "blackHole", slot: slotRef.current, maxFrac: HOLE_MAX }));
 
   useGSAP(
-    () => {
+    (_context, contextSafe) => {
       const name = nameRef.current;
       const slot = slotRef.current;
       if (!name || !slot) return;
@@ -56,15 +56,19 @@ export default function HomePage() {
         charsClass: "name-char",
       });
       gsap.set(name, { autoAlpha: 1 });
-      // Brasa de cada letra: a mesma letra em âmbar por cima, só a opacidade muda.
-      const embers = (split.chars as HTMLElement[]).map((char) => {
+      // Brasa de cada letra: a mesma letra em âmbar por cima, só a opacidade muda. A letra
+      // vem do CSS (`attr(data-char)`): como texto, o nome sairia dobrado ao copiar e na busca.
+      const chars = split.chars as HTMLElement[];
+      const embers = chars.map((char) => {
         const ember = document.createElement("span");
         ember.className = "name-ember";
         ember.setAttribute("aria-hidden", "true");
-        ember.textContent = char.textContent;
+        ember.dataset.char = char.textContent ?? "";
         char.appendChild(ember);
         return ember;
       });
+      // Perspectiva fixa: animada junto, ela ia a zero no fim do giro e deformava a letra.
+      gsap.set(chars, { transformPerspective: 900 });
 
       // Abertura: um ponto de luz colapsa no buraco negro, com uma onda no espaço, e o
       // nome acende letra por letra junto. Sem o ponto, só o nome e o resto entram.
@@ -102,7 +106,6 @@ export default function HomePage() {
             yPercent: 60,
             rotateX: -100,
             autoAlpha: 0,
-            transformPerspective: 900,
             transformOrigin: "50% 100% -60px",
             stagger: 0.05,
             duration: 1.5,
@@ -143,16 +146,19 @@ export default function HomePage() {
       const hurryEvents = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
       hurryEvents.forEach((type) => window.addEventListener(type, hurry, { passive: true, once: true }));
 
-      // Big Crunch do rodapé: o universo renasce no topo e a abertura toca de novo.
-      const stopRebirth = stageController.onRebirth(() => {
+      // Big Crunch do rodapé: o universo renasce no topo e a abertura toca de novo. As letras
+      // voltam ao lugar antes: a abertura anima a partir de onde elas estão (engolidas).
+      const replay = () => {
         started = true;
         intro.kill();
+        gsap.set(chars, { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 });
         intro = buildIntro(true);
         intro.play();
-      });
+      };
+      // `contextSafe`: o que o renascimento anima entra no contexto e sai junto na limpeza.
+      const stopRebirth = stageController.onRebirth(contextSafe ? contextSafe(replay) : replay);
 
       // Saída: ao rolar, as letras caem em espiral no buraco negro, as mais perto primeiro.
-      const chars = split.chars as HTMLElement[];
       let origins: { x: number; y: number; delay: number }[] = [];
       const measure = () => {
         const base = rootRef.current?.getBoundingClientRect();
@@ -177,7 +183,11 @@ export default function HomePage() {
         end: () => `+=${innerHeight * 0.8}`,
         onRefresh: measure,
         onUpdate: (self) => {
-          if (intro.progress() < 1) intro.progress(1);
+          if (intro.progress() < 1) {
+            // Parado no topo (a abertura tocando de novo depois do Big Crunch): não atropela.
+            if (self.progress === 0) return;
+            intro.progress(1);
+          }
           const base = rootRef.current?.getBoundingClientRect();
           const hole = holeCenter();
           if (!base || !hole) return;
