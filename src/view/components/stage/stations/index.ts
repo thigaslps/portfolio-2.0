@@ -6,6 +6,7 @@ import type { Station, StationContext } from "./common";
 import { createGalaxy } from "./galaxy";
 import { createKanban } from "./kanban";
 import { createKeycaps } from "./keycaps";
+import { createPlanet } from "./planet";
 import { createPulsar } from "./pulsar";
 import { createStack } from "./stack";
 
@@ -13,6 +14,7 @@ const factories: Record<StationId, (context: StationContext) => Station> = {
   blackHole: createBlackHole,
   stack: createStack,
   galaxy: createGalaxy,
+  planet: createPlanet,
   pulsar: createPulsar,
   chegowia: createChatBubble,
   spellchecker: createKeycaps,

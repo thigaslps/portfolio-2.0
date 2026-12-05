@@ -1,7 +1,7 @@
 export type ProjectShapeId = "chegowia" | "spellchecker" | "apiTask" | "taskManager";
 
 /** Os objetos 3D do palco, um por cena. */
-export type StationId = "blackHole" | "stack" | "galaxy" | "pulsar" | ProjectShapeId;
+export type StationId = "blackHole" | "stack" | "galaxy" | "planet" | "pulsar" | ProjectShapeId;
 
 /** O que uma cena pede ao palco, lido a cada quadro. */
 export type SceneTarget = {

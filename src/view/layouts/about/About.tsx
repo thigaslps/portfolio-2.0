@@ -5,13 +5,17 @@ import { useRef } from "react";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { useScrambleIn } from "@/view/components/motion/useScrambleIn";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
+import { useStageScene } from "@/view/components/stage/useStageScene";
 
 const FACTS = [{ term: "Base", detail: "TypeScript, Next.js, NestJS, MySQL e PostgreSQL" }];
 
 export default function About() {
   const rootRef = useRef<HTMLElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
   useSplitReveal(rootRef);
   useScrambleIn(rootRef);
+  // Planeta com eclipse nascendo de trás da foto (o espaço é centrado na borda de cima dela).
+  useStageScene("sobre", rootRef, () => ({ station: "planet", slot: slotRef.current, maxFrac: 0.8 }));
 
   useGSAP(
     () => {
@@ -50,7 +54,12 @@ export default function About() {
       className="relative pb-10 pt-[clamp(6rem,16vh,12rem)] lg:pb-[clamp(6rem,16vh,12rem)]"
     >
       <div className="wrap grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-6">
-        <div className="lg:col-span-6">
+        <div className="relative lg:col-span-6">
+          <div
+            ref={slotRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[20%] top-0 aspect-square w-[80%] -translate-y-1/2 lg:left-[32%]"
+          />
           <div data-photo-frame className="overflow-hidden rounded-2xl border border-line bg-ink-2">
             <div data-photo className="will-change-transform">
               <Image
