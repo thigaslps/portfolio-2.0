@@ -103,7 +103,7 @@ export default function Contact() {
                   href={channel.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex min-h-16 items-center justify-between gap-3 py-5 text-paper sm:px-5 sm:first:pl-0"
+                  className="group flex min-h-16 items-center justify-between gap-3 py-5 text-paper sm:justify-center sm:px-5"
                 >
                   <span className="flex items-center gap-3">
                     <FontAwesomeIcon icon={channel.icon} className="h-4 w-4 text-muted transition-colors group-hover:text-signal" />
