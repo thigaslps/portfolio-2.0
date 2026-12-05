@@ -49,14 +49,32 @@ docs/superpowers/        spec e plano do redesign
   com presença (0 a 1) e progresso (-1 a 1) calculados da posição: tudo é função da
   rolagem, sem eventos nem diretor. O objeto é montado quando o espaço chega a 1,5 tela.
 - Objeto 3D novo: `createX(context): Station` com `object`, `update(frame)`, `dispose()` e,
-  se quiser, `burst(força)` e `lens`. Use os ajudantes de `stations/common.ts` (vidro,
-  linhas grossas, pontos de luz, texto em textura). 1 unidade = tamanho do espaço; o
+  se quiser, `burst(força)`, `lens`, `light` (a luz que ele joga nas bordas da página; sem
+  ela, sai do centro com a cor de `STATION_TINTS`) e `shape(n, rng)` (pontos da forma para a
+  matéria que viaja; sem ele, `sampleShape` tira das linhas e malhas, e
+  `userData.shape = false` deixa uma parte de fora). Use os ajudantes de
+  `stations/common.ts` (vidro, linhas grossas, pontos de luz, texto em textura). 1 unidade = tamanho do espaço; o
   objeto deve caber em -0,5…0,5. Cores cruas em sRGB (`ColorManagement` desligado) e luz
   somada com cor pré-multiplicada.
 - Os objetos 3D não reagem a hover: o ponteiro só inclina um pouco (os prints em WebGL são a
   exceção: ondulam sob o mouse). Efeitos pontuais
   por `stageController` (`ripple`, `burst(cenaId)`, `celebrate`, `warp(direção)` no salto
   do menu); a abertura do hero anima `stageController.intro` (0 a 1).
+- Matéria entre seções (`stream.ts`): entre dois objetos seguidos, a travessia
+  (`slotTransit` em `presence.ts`) começa quando o de cima começa a sumir e termina quando o
+  de baixo está inteiro; dois objetos que cabem juntos na tela não têm travessia. O par e o
+  avanço ficam em `data-stream="de>para:valor"` no canvas.
+- Big Crunch (`bigCrunch.ts`, no "Voltar ao topo"): escala o wrapper do smoother
+  (`ScrollSmoother.get().wrapper()`, o que fica `fixed`; não o `#smooth-wrapper`) e o passe
+  final com a mesma `crunchScale`; o palco tira a escala das medidas (`unscaleRect`), a
+  rolagem fica pausada e `stageController.onRebirth` toca a abertura do hero de novo.
+- Luz na página: `<Glint />` (`stage/Glint.tsx`) dentro de um pai `relative` (`inside` em
+  moldura com `overflow-hidden`, que corta a borda). O palco mede o pai e move brilho e
+  reflexo só com `transform`/`opacity`; apagada, a borda fica `display: none` (camada parada
+  na página custa quadro na rolagem).
+- SplitText com `tag: "span"` deixa a letra `inline`, onde transform não pega: dê
+  `inline-block` pela `charsClass` (o nome do hero usa `.name-char`, com camada própria, e a
+  brasa `.name-ember`, só com `autoAlpha`).
 - O laço do palco roda no `gsap.ticker`, depois do ScrollSmoother: o canvas lê a página na
   posição do mesmo quadro (sem isso o que é desenhado no lugar do DOM anda atrasado).
 - Prints em WebGL: `useStagePrint(ref)` num `div` `data-gl-print` em volta da imagem
@@ -109,6 +127,12 @@ docs/superpowers/        spec e plano do redesign
 - Pós-processamento: bloom leve, ondas de choque no espaço, aberração cromática pela
   velocidade da rolagem, vinheta e granulação; no salto do menu, desfoque radial e estrelas
   esticadas (velocidade da luz).
+- Entre um objeto e o seguinte, grãos nítidos saem da forma de cima e pousam na de baixo
+  com a rolagem. "Voltar ao topo" faz o Big Crunch: tudo cai num ponto, o topo volta no
+  escuro e o universo renasce num clarão.
+- Os objetos iluminam o que está perto: borda dos botões do hero, molduras dos projetos,
+  borda de cima da foto (eclipse) e o botão do e-mail (pulso do pulsar). O nome do hero
+  chega em brasa e esquenta ao cair no buraco negro.
 - Cursor próprio: ponto + anel; sobre botão, o anel vira a moldura do botão.
 - Alvos de toque com no mínimo 44px; foco visível com contorno `signal`.
 
@@ -183,3 +207,10 @@ npm run build
   posição: no celular o menu vazava por cima da barra e o texto apagava enquanto era lido.
 - 2026-12-05 · Títulos letra por letra em 3D, rótulos embaralhando, planeta com eclipse no
   Sobre e botões magnéticos com o cursor virando a moldura deles.
+- 2026-12-05 · Partículas voltam só como a matéria que atravessa de um objeto para o
+  seguinte (grãos nítidos em cápsula, presos à rolagem). As de 2026-12-04 formavam letras e
+  desenhos e pareciam borradas.
+- 2026-12-05 · Big Crunch no "Voltar ao topo" e luz dos objetos nas bordas da página. Com
+  movimento reduzido, o "Voltar ao topo" só rola e a luz fica parada.
+- 2026-12-05 · A queda do nome em espiral e o giro da abertura não aconteciam (letras
+  `inline`); corrigido com `inline-block`.
