@@ -86,6 +86,8 @@ export function createKeycaps(context: StationContext): Station {
   // Faísca da correção: um anel que abre na tecla do e.
   const spark = lines(context, polyline(circle(0, 0, 1, 0, 48)), { width: 1.4, color: COLORS.signal, opacity: 0 });
   spark.renderOrder = 51;
+  // Só aparece quando o acento cai: fica fora da forma da travessia.
+  spark.userData.shape = false;
   board.add(spark);
 
   const tempColor = new THREE.Color();

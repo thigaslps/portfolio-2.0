@@ -2,7 +2,8 @@ import * as THREE from "three";
 import type { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { gsap } from "@/lib/gsap";
 import { palette } from "../glsl";
-import { createRng } from "../random";
+import { createRng, type Rng } from "../random";
+import { onRing, onSphere, shapeOf } from "../shapes";
 import { additive } from "../sky";
 import {
   COLORS,
@@ -256,6 +257,38 @@ export function createPulsar(context: StationContext): Station {
       shellUniforms.uAge.value = age;
       flash.uniforms.uPower.value = age > 0 ? Math.max(0, 1 - age * 2.2) * 2.2 : 0;
       flash.mesh.scale.setScalar(0.25 + Math.min(age * 3, 1) * 0.75);
+    },
+    shape(count, rng) {
+      // Feixes e linhas de campo no eixo magnético (na posição de agora), a estrela e os anéis.
+      group.updateMatrixWorld(true);
+      const toGroup = group.matrixWorld.clone().invert().multiply(magnetic.matrixWorld);
+      const segments = fieldLines();
+      const point = new THREE.Vector3();
+      const onAxis = (x: number, y: number, z: number): [number, number, number] => {
+        point.set(x, y, z).applyMatrix4(toGroup);
+        return [point.x, point.y, point.z];
+      };
+      const beam = (r: Rng) => {
+        const along = 0.03 + r() * BEAM_LENGTH;
+        const spread = 0.075 * (along / BEAM_LENGTH) * Math.sqrt(r());
+        const angle = r() * Math.PI * 2;
+        return onAxis(Math.cos(angle) * spread, along * (r() < 0.5 ? 1 : -1), Math.sin(angle) * spread);
+      };
+      const field = (r: Rng) => {
+        const i = Math.floor(r() * (segments.length / 6)) * 6;
+        const t = r();
+        return onAxis(
+          segments[i] + (segments[i + 3] - segments[i]) * t,
+          segments[i + 1] + (segments[i + 4] - segments[i + 1]) * t,
+          segments[i + 2] + (segments[i + 5] - segments[i + 2]) * t,
+        );
+      };
+      return shapeOf(count, rng, [
+        { weight: 0.35, at: beam },
+        { weight: 0.45, at: field },
+        { weight: 0.08, at: (r) => onSphere(r, 0.03) },
+        { weight: 0.12, at: (r) => onRing(r, 0.06 + r() * 0.4) },
+      ]);
     },
     burst(strength) {
       gsap.killTweensOf(nova);

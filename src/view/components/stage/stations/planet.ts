@@ -1,7 +1,20 @@
 import * as THREE from "three";
 import { palette } from "../glsl";
 import { over } from "../sky";
+import { onRing, shapeOf } from "../shapes";
+import type { Rng } from "../random";
 import { clamp01, disposeTree, smoothstep, type Station, type StationContext } from "./common";
+
+/** Raio do planeta, inclinação e achatamento dos anéis (no quadrado de -1 a 1). */
+const R = 0.42;
+const TILT = -0.3;
+const FLAT = 0.2;
+/** Raios dos anéis e o peso de cada um na forma. */
+const RINGS: [number, number][] = [
+  [0.6, 0.9],
+  [0.655, 0.5],
+  [0.74, 0.75],
+];
 
 const vertex = /* glsl */ `
   varying vec2 vUv;
@@ -26,10 +39,10 @@ const fragment = /* glsl */ `
   uniform float uPixel;
   varying vec2 vUv;
 
-  const float R = 0.42;
+  const float R = ${R.toFixed(3)};
   const float RS = 0.405;
-  const float TILT = -0.3;
-  const float FLAT = 0.2;
+  const float TILT = ${TILT.toFixed(3)};
+  const float FLAT = ${FLAT.toFixed(3)};
   const vec3 SUN = vec3(1.0, 0.93, 0.84);
 
   float ring(float radius, float at, float width) {
@@ -78,7 +91,7 @@ const fragment = /* glsl */ `
     vec2 pr = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
     float rr = length(vec2(pr.x, pr.y / FLAT));
     float w = max(fwidth(rr), 0.0001) * 1.3;
-    float bands = ring(rr, 0.6, w) * 0.9 + ring(rr, 0.655, w) * 0.5 + ring(rr, 0.74, w) * 0.75;
+    float bands = ${RINGS.map(([at, weight]) => `ring(rr, ${at.toFixed(3)}, w) * ${weight.toFixed(2)}`).join(" + ")};
     float front = step(pr.y, 0.0);
     float backlit = 0.3 + 0.7 * exp(-length(p - uSun) * 2.2);
     vec3 rings = mix(PAPER * 0.55, AMBER, 0.35) * bands * backlit * max(front, outside);
@@ -124,6 +137,21 @@ export function createPlanet(context: StationContext): Station {
       );
       uniforms.uTime.value = context.reduced ? 0 : frame.time;
       uniforms.uPixel.value = 2 / Math.max(1, frame.size * context.pixelRatio.value);
+    },
+    shape(count, rng) {
+      // Borda do disco e os anéis, de volta do plano inclinado (quadrado de -1 a 1 = objeto de -0,5 a 0,5).
+      const cos = Math.cos(TILT);
+      const sin = Math.sin(TILT);
+      const band = (radius: number) => (r: Rng): [number, number, number] => {
+        const angle = r() * Math.PI * 2;
+        const x = Math.cos(angle) * radius;
+        const y = Math.sin(angle) * radius * FLAT;
+        return [(cos * x + sin * y) * 0.5, (-sin * x + cos * y) * 0.5, 0];
+      };
+      return shapeOf(count, rng, [
+        { weight: 1.6, at: (r) => onRing(r, R * 0.5, 0.004) },
+        ...RINGS.map(([radius, weight]) => ({ weight, at: band(radius) })),
+      ]);
     },
     dispose() {
       disposeTree(group);

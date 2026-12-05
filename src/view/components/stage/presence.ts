@@ -24,3 +24,23 @@ export function slotPresence(rect: Span, viewportHeight: number): SlotView {
 
   return { presence: t * t * (3 - 2 * t), progress: Math.min(Math.max(progress, -1), 1) };
 }
+
+/** Abaixo disto (em telas de rolagem) os dois objetos cabem juntos e não há travessia. */
+const MIN_TRANSIT = 0.25;
+
+/**
+ * Quanto da travessia entre dois objetos seguidos já foi feito (0 a 1). Começa quando
+ * o de cima começa a sumir e termina quando o de baixo fica inteiro, pela mesma regra
+ * da presença; no meio, anda junto com a rolagem. `null` quando os dois ficam inteiros
+ * na tela ao mesmo tempo. `span` é a rolagem (px) da travessia inteira.
+ */
+export function slotTransit(from: Span, to: Span, viewportHeight: number): { value: number; span: number } | null {
+  const fromHeight = Math.max(1, from.bottom - from.top);
+  const toHeight = Math.max(1, to.bottom - to.top);
+  // Quanto falta rolar (px) até o de cima começar a sumir e até o de baixo ficar inteiro.
+  const leave = from.bottom - FULL_AT * Math.min(fromHeight, viewportHeight);
+  const arrive = to.top - (viewportHeight - FULL_AT * Math.min(toHeight, viewportHeight));
+  const span = arrive - leave;
+  if (span < viewportHeight * MIN_TRANSIT) return null;
+  return { value: clamp01(-leave / span), span };
+}

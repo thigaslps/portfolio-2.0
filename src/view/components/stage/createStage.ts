@@ -4,8 +4,9 @@ import { placeInSlot, type Placement } from "./placement";
 import { HOLD_DELAY_MS, INTERACTIVE, PLAY_ZONE } from "./interaction";
 import { createPost } from "./post";
 import { createPrints } from "./prints";
-import { slotPresence } from "./presence";
+import { slotPresence, slotTransit } from "./presence";
 import { createSky } from "./sky";
+import { createStream } from "./stream";
 import { damp, type Station, type StationContext, type StationFrame } from "./stations/common";
 import { createStation } from "./stations";
 import type { StageApi } from "./stageController";
@@ -30,7 +31,7 @@ const MIN_SLOT = 48;
 /** Um objeto é montado quando o espaço dele chega a esta distância da tela (em telas). */
 const PRELOAD_SCREENS = 1.5;
 
-type Quality = { tier: number; maxPixelRatio: number; bloom: boolean; samples: number; stars: number };
+type Quality = { tier: number; maxPixelRatio: number; bloom: boolean; samples: number; stars: number; grains: number };
 
 function pickQuality(width: number, forced: string | null): Quality {
   const cores = navigator.hardwareConcurrency ?? 4;
@@ -48,6 +49,8 @@ function qualityFor(tier: number, width: number): Quality {
     bloom: tier < 2,
     samples: tier < 2 ? 4 : 0,
     stars: (width < 768 ? [1600, 1600, 900] : [3000, 2200, 1400])[tier],
+    /** Grãos da matéria que viaja entre as seções. */
+    grains: (width < 768 ? [2400, 2400, 1200] : [5000, 3500, 1600])[tier],
   };
 }
 
@@ -58,6 +61,9 @@ type Live = {
   presence: number;
   placement: Placement | null;
 };
+
+/** Cena com espaço medido neste quadro, na ordem da página. */
+type Measured = { id: string; live: Live; top: number; bottom: number; goal: number };
 
 export function createStage(canvas: HTMLCanvasElement, options: StageOptions): Stage | null {
   let renderer: THREE.WebGLRenderer;
@@ -83,6 +89,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   for (const object of sky.objects) scene.add(object);
   let post = createPost(renderer, scene, camera, quality.samples);
   post.setBloom(quality.bloom);
+  // Matéria que viaja entre as seções (parada não tem o que mostrar: fica de fora).
+  let stream = reduced ? null : createStream(quality.grains);
+  if (stream) scene.add(stream.object);
   // Prints em WebGL só com mouse: no toque a rolagem nativa anda fora do quadro do palco.
   const prints =
     !reduced && window.matchMedia("(hover: hover) and (pointer: fine)").matches ? createPrints(renderer, camera) : null;
@@ -141,6 +150,12 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     post.dispose();
     post = createPost(renderer, scene, camera, quality.samples);
     post.setBloom(quality.bloom);
+    if (stream) {
+      scene.remove(stream.object);
+      stream.dispose();
+      stream = createStream(quality.grains);
+      scene.add(stream.object);
+    }
     resize();
   }
 
@@ -194,6 +209,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     const present = new Set<string>();
     lens.strength = 0;
     const visibleIds: string[] = [];
+    const measured: Measured[] = [];
 
     for (const entry of options.getScenes()) {
       present.add(entry.id);
@@ -208,6 +224,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       const view = usable ? slotPresence(rect, viewport.height) : { presence: 0, progress: 0 };
       if (usable) live.placement = placeInSlot(rect, viewport, target.maxFrac ?? 0.72);
       const goal = usable && live.placement ? view.presence : 0;
+      if (usable && live.placement) measured.push({ id: entry.id, live, top: rect.top, bottom: rect.bottom, goal });
       live.presence = reduced ? goal : damp(live.presence, goal, 5, delta);
 
       const station = live.station;
@@ -236,6 +253,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       }
     }
 
+    updateStream(measured);
+
     // Seções que saíram da página (troca de layout) levam o objeto junto.
     for (const [id, live] of lives) {
       if (present.has(id)) continue;
@@ -246,6 +265,76 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     // Quais objetos estão na tela fica no DOM (ajuda a depurar e a testar).
     const list = visibleIds.join(" ");
     if (canvas.dataset.stations !== list) canvas.dataset.stations = list;
+  }
+
+  /**
+   * Entre dois objetos seguidos, a matéria atravessa enquanto o de cima some e o de
+   * baixo se monta. Vale o par em travessia; sem ele, o que ainda está pousando
+   * (a presença anda atrás da posição) ou se desfazendo de volta.
+   */
+  let streamPair = "";
+
+  function updateStream(measured: Measured[]) {
+    if (!stream) return;
+    measured.sort((a, b) => a.top - b.top);
+    let best: { from: Measured; to: Measured; value: number; span: number } | null = null;
+    let rank = 0;
+    for (let i = 0; i + 1 < measured.length; i++) {
+      const from = measured[i];
+      const to = measured[i + 1];
+      const transit = slotTransit(from, to, viewport.height);
+      if (!transit) continue;
+      const moving = transit.value > 0 && transit.value < 1;
+      // A presença anda atrás da posição: a travessia de agora há pouco continua até o
+      // de baixo terminar de pousar (ou o de cima se refazer, rolando de volta).
+      const settling =
+        `${from.id}>${to.id}` === streamPair &&
+        ((transit.value >= 1 && to.goal > 0.99 && to.live.presence < 0.99) ||
+          (transit.value <= 0 && from.goal > 0.99 && from.live.presence < 0.99));
+      const score = moving ? 2 : settling ? 1 : 0;
+      if (score > rank) {
+        rank = score;
+        best = { from, to, value: transit.value, span: transit.span };
+      }
+    }
+    streamPair = best ? `${best.from.id}>${best.to.id}` : "";
+    // O par em travessia fica no DOM (ajuda a depurar e a testar).
+    const label = best ? `${streamPair}:${best.value.toFixed(2)}` : "";
+    if (canvas.dataset.stream !== label) canvas.dataset.stream = label;
+    if (!best || !best.from.live.placement || !best.to.live.placement) {
+      stream.update(null);
+      return;
+    }
+    // O objeto de destino pode estar longe ainda: monta já para saber a forma dele.
+    if (!best.from.live.station) mountStation(best.from.live);
+    if (!best.to.live.station) mountStation(best.to.live);
+    const fromStation = best.from.live.station;
+    const toStation = best.to.live.station;
+    if (!fromStation || !toStation) {
+      stream.update(null);
+      return;
+    }
+    stream.update({
+      from: {
+        key: best.from.id,
+        stationId: best.from.live.stationId,
+        station: fromStation,
+        placement: best.from.live.placement,
+        presence: best.from.live.presence,
+      },
+      to: {
+        key: best.to.id,
+        stationId: best.to.live.stationId,
+        station: toStation,
+        placement: best.to.live.placement,
+        presence: best.to.live.presence,
+      },
+      transit: best.value,
+      span: best.span,
+      time,
+      velocity,
+      viewport,
+    });
   }
 
   /**
@@ -479,6 +568,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       sky.dispose();
       post.dispose();
       prints?.dispose();
+      stream?.dispose();
       renderer.dispose();
     },
   };

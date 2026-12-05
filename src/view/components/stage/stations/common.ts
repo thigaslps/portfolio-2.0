@@ -3,6 +3,7 @@ import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { palette } from "../glsl";
+import type { Rng } from "../random";
 import { additive, over } from "../sky";
 
 /** Cores da marca em sRGB (o palco desliga a conversão de cor). Acima de 1 = brilha no bloom. */
@@ -52,6 +53,11 @@ export type Station = {
   burst?(strength: number): void;
   /** Lente gravitacional nas estrelas: raio em fração do tamanho e força de 0 a 1. */
   lens?: { radius: number; strength: number };
+  /**
+   * Pontos sobre a forma do objeto (no espaço dele), para a matéria que viaja entre as
+   * seções. Sem isto, `sampleShape` tira os pontos das linhas e malhas do objeto.
+   */
+  shape?(count: number, rng: Rng): Float32Array;
   dispose(): void;
 };
 

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { gsap } from "@/lib/gsap";
+import { onRing, shapeOf } from "../shapes";
 import { additive, over } from "../sky";
 import { damp, disposeTree, smoothstep, type Station, type StationContext } from "./common";
 
@@ -267,6 +268,22 @@ export function createBlackHole(context: StationContext): Station {
         radius: 0.17 * grow * (1 + state.feed * 0.5),
         strength: frame.presence * (1 - state.zoom * 0.6) * uniforms.uHorizon.value,
       };
+    },
+    shape(count, rng) {
+      // Disco quase de perfil, a parte de trás dobrada em volta da sombra e o anel de fótons.
+      // Um pouco maior que em repouso: a matéria sai enquanto ele mergulha (cresce) ao sair.
+      return shapeOf(count, rng, [
+        {
+          weight: 0.6,
+          at: (r) => {
+            const radius = (0.15 + 0.35 * r() ** 1.4) * 1.25;
+            const angle = r() * Math.PI * 2;
+            return [Math.cos(angle) * radius, Math.sin(angle) * radius * 0.16, Math.sin(angle) * radius * 0.4];
+          },
+        },
+        { weight: 0.25, at: (r) => onRing(r, 0.25, 0.06) },
+        { weight: 0.15, at: (r) => onRing(r, 0.19, 0.01) },
+      ]);
     },
     burst(strength) {
       const power = 0.4 + strength * 0.6;

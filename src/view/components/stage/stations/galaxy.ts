@@ -188,12 +188,13 @@ export function createGalaxy(context: StationContext): Station {
   const markerAngles = MARKERS.map((radius, index) => armAngle(radius, index % ARMS) + 0.25);
 
   const tempColor = new THREE.Color();
-  const state = { tilt: 0.3, turn: 0, lit: [0, 0, 0] };
+  const state = { tilt: 0.3, turn: 0, lit: [0, 0, 0], time: 0 };
 
   return {
     object: group,
     update(frame) {
       const enter = context.reduced ? 1 : frame.presence;
+      state.time = frame.time;
       uniforms.uTime.value = frame.time;
       uniforms.uScale.value = frame.size;
       uniforms.uReveal.value = smoothstep(0, 0.9, enter);
@@ -220,6 +221,21 @@ export function createGalaxy(context: StationContext): Station {
       });
       markers.points.geometry.attributes.position.needsUpdate = true;
       markers.points.geometry.attributes.aStrength.needsUpdate = true;
+    },
+    shape(count, rng) {
+      // As estrelas onde estão agora, na pose de galáxia inteira (antes de entrar ela está de perfil).
+      const pose = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(1.04, 0, -0.35, "XYZ"));
+      const point = new THREE.Vector3();
+      const out = new Float32Array(count * 3);
+      const total = orbit.length / 4;
+      for (let i = 0; i < count; i++) {
+        const j = Math.floor(rng() * total) * 4;
+        const radius = orbit[j];
+        const angle = orbit[j + 1] + state.time * spin(radius);
+        point.set(Math.cos(angle) * radius, orbit[j + 2], Math.sin(angle) * radius).applyMatrix4(pose);
+        out.set([point.x, point.y, point.z], i * 3);
+      }
+      return out;
     },
     dispose() {
       disposeTree(group);

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { slotPresence } from "./presence.ts";
+import { slotPresence, slotTransit } from "./presence.ts";
 
 const vh = 900;
 
@@ -30,4 +30,25 @@ test("saindo por cima: progresso positivo até 1", () => {
 
 test("espaço mais alto que a tela: presença total enquanto cobre a tela", () => {
   assert.equal(slotPresence({ top: -1000, bottom: 1500 }, vh).presence, 1);
+});
+
+test("travessia: zero com o de cima inteiro, um com o de baixo inteiro", () => {
+  const altura = 400;
+  const de = (top: number) => ({ top, bottom: top + altura });
+  // O de cima no meio da tela e o de baixo duas telas abaixo.
+  assert.equal(slotTransit(de(250), de(250 + 2 * vh), vh)?.value, 0);
+  // O de baixo no meio da tela e o de cima duas telas acima.
+  assert.equal(slotTransit(de(250 - 2 * vh), de(250), vh)?.value, 1);
+});
+
+test("travessia: anda junto com a rolagem entre os dois", () => {
+  const altura = 400;
+  const de = (top: number) => ({ top, bottom: top + altura });
+  const gap = 2 * vh;
+  const at = (scroll: number) => slotTransit(de(250 - scroll), de(250 + gap - scroll), vh)?.value ?? -1;
+  assert.ok(at(500) > 0 && at(500) < at(900) && at(900) < at(1300) && at(1300) < 1);
+});
+
+test("travessia: sem caminho quando os dois cabem juntos na tela", () => {
+  assert.equal(slotTransit({ top: 100, bottom: 400 }, { top: 450, bottom: 750 }, vh), null);
 });
