@@ -78,10 +78,24 @@ export default function Topbar() {
           </ul>
 
           <div className="flex items-center gap-1">
-            <a href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" className={iconLink}>
+            <a
+              href={profile.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub"
+              data-magnetic
+              className={iconLink}
+            >
               <FontAwesomeIcon icon={faGithub} className="h-[18px] w-[18px]" />
             </a>
-            <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className={iconLink}>
+            <a
+              href={profile.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn"
+              data-magnetic
+              className={iconLink}
+            >
               <FontAwesomeIcon icon={faLinkedinIn} className="h-[18px] w-[18px]" />
             </a>
             <button

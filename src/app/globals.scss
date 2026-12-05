@@ -171,6 +171,11 @@ html.has-cursor * {
   cursor: none !important;
 }
 
+/* Botões magnéticos: o cursor (cursor/Cursor.tsx) puxa o botão por estas variáveis. */
+html.has-cursor :is(.btn, [data-magnetic]) {
+  translate: var(--mx, 0px) var(--my, 0px);
+}
+
 html.has-cursor :is(input, textarea, [contenteditable]) {
   cursor: text !important;
 }
