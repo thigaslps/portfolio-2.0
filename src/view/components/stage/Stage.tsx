@@ -27,6 +27,7 @@ export default function Stage() {
         reducedMotion: prefersReducedMotion(),
         getScrollY,
         getScenes: () => stageController.scenes(),
+        getPrints: () => stageController.prints(),
         intro: stageController.intro,
         onReady: () => {
           root.dataset.stage = "ready";

@@ -15,6 +15,7 @@ let api: StageApi | null = null;
 let ready = false;
 const readyListeners = new Set<() => void>();
 const scenes = new Map<string, Scene>();
+const prints = new Set<HTMLElement>();
 // Quem pediu festa e ainda não terminou (o easter egg e a cópia do e-mail podem se sobrepor).
 let partyRequests = 0;
 
@@ -51,6 +52,16 @@ export const stageController = {
   },
   scenes(): Scene[] {
     return Array.from(scenes.values());
+  },
+  /** Print de projeto que o palco desenha no lugar da imagem (`[data-gl-print]`). */
+  registerPrint(element: HTMLElement): () => void {
+    prints.add(element);
+    return () => {
+      prints.delete(element);
+    };
+  },
+  prints(): HTMLElement[] {
+    return Array.from(prints);
   },
   ripple(clientX: number, clientY: number, strength?: number) {
     api?.ripple(clientX, clientY, strength);

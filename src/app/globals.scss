@@ -179,6 +179,21 @@ html.has-cursor select {
   cursor: auto !important;
 }
 
+/*
+ * Prints desenhados pelo palco (stage/prints.ts): depois do primeiro quadro no
+ * canvas a imagem do DOM some e a moldura deixa o canvas aparecer. Sem palco
+ * (WebGL perdido), volta a imagem.
+ */
+html[data-stage="ready"] {
+  [data-frame]:has(> [data-gl="on"]) {
+    background-color: transparent;
+  }
+
+  [data-gl="on"] img {
+    opacity: 0;
+  }
+}
+
 /* Segurar o dedo nas áreas de brincar não abre o menu do sistema. */
 [data-stage-play] {
   -webkit-touch-callout: none;

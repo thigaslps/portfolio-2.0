@@ -10,9 +10,10 @@ type AppFrameProps = {
 export default function AppFrame({ title, children, className = "" }: AppFrameProps) {
   return (
     <div
+      data-frame
       className={`overflow-hidden rounded-xl border border-line bg-ink-2 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)] ${className}`}
     >
-      <div className="flex h-9 items-center gap-3 border-b border-line px-4">
+      <div className="flex h-9 items-center gap-3 border-b border-line bg-ink-2 px-4">
         <span className="flex gap-1.5" aria-hidden="true">
           <span className="h-2.5 w-2.5 rounded-full bg-paper/15" />
           <span className="h-2.5 w-2.5 rounded-full bg-paper/15" />

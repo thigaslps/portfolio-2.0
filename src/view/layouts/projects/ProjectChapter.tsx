@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef } from "react";
 import type { Project } from "@/types/project";
 import AppFrame from "@/view/components/appFrame/AppFrame";
+import { useStagePrint } from "@/view/components/stage/useStagePrint";
 import { useStageScene } from "@/view/components/stage/useStageScene";
 import ApiTerminal from "./ApiTerminal";
 import { Highlights, ProjectLinks, StackList, projectFacts } from "./ProjectMeta";
@@ -14,21 +15,30 @@ function ProjectMedia({ project }: { project: Project }) {
   const { media } = project;
   if (media.type === "spellDemo") return <SpellDemo />;
   if (media.type === "terminal") return <ApiTerminal media={media} />;
+  return <ScreenPrints media={media} />;
+}
 
+/** Print do painel (desenhado pelo palco, ondulando com a rolagem) e o da loja no celular. */
+function ScreenPrints({ media }: { media: Extract<Project["media"], { type: "screens" }> }) {
+  const printRef = useRef<HTMLDivElement>(null);
+  useStagePrint(printRef);
   const desktop = media.images.find((image) => image.device === "desktop") ?? media.images[0];
   if (!desktop) return null;
   const mobile = media.images.find((image) => image.device === "mobile");
   return (
     <div className={mobile ? "relative pb-16 lg:pb-20 lg:pl-8" : "relative"}>
       <AppFrame title={media.url}>
-        <Image
-          src={desktop.src}
-          alt={desktop.alt}
-          width={desktop.width}
-          height={desktop.height}
-          sizes="(min-width: 1024px) 55vw, 100vw"
-          className="block h-auto w-full"
-        />
+        {/* Raio de baixo da moldura (rounded-xl menos a borda), para o canvas recortar igual. */}
+        <div ref={printRef} data-gl-print data-gl-radius="0 0 11 11">
+          <Image
+            src={desktop.src}
+            alt={desktop.alt}
+            width={desktop.width}
+            height={desktop.height}
+            sizes="(min-width: 1024px) 55vw, 100vw"
+            className="block h-auto w-full"
+          />
+        </div>
       </AppFrame>
       {mobile ? (
         <div

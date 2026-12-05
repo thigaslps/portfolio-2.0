@@ -3,6 +3,7 @@ import { gsap } from "@/lib/gsap";
 import { placeInSlot, type Placement } from "./placement";
 import { HOLD_DELAY_MS, INTERACTIVE, PLAY_ZONE } from "./interaction";
 import { createPost } from "./post";
+import { createPrints } from "./prints";
 import { slotPresence } from "./presence";
 import { createSky } from "./sky";
 import { damp, type Station, type StationContext, type StationFrame } from "./stations/common";
@@ -14,6 +15,7 @@ type StageOptions = {
   reducedMotion: boolean;
   getScrollY: () => number;
   getScenes: () => Scene[];
+  getPrints: () => HTMLElement[];
   /** Abertura da página (0 a 1), compartilhada com o hero. */
   intro: { value: number };
   onReady: () => void;
@@ -79,6 +81,11 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   for (const object of sky.objects) scene.add(object);
   let post = createPost(renderer, scene, camera, quality.samples);
   post.setBloom(quality.bloom);
+  // Prints em WebGL só com mouse: no toque a rolagem nativa anda fora do quadro do palco.
+  const prints =
+    !reduced && window.matchMedia("(hover: hover) and (pointer: fine)").matches ? createPrints(renderer, camera) : null;
+  const pointerClient = { x: -1, y: -1 };
+  let hovered: Element | null = null;
 
   const rootStyle = getComputedStyle(document.documentElement);
   const context: StationContext = {
@@ -264,8 +271,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
 
   const timer = new THREE.Timer();
 
-  function frame(timestamp?: number) {
-    timer.update(timestamp);
+  function frame() {
+    timer.update();
     const delta = Math.min(timer.getDelta(), 0.05);
     const scrollY = options.getScrollY();
     if (reduced) {
@@ -296,6 +303,18 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     uniforms.uWarp.value = warp.value;
     uniforms.uGrain.value = reduced ? 0.02 : 0.028;
     post.render();
+    if (prints) {
+      prints.update(options.getPrints(), {
+        time,
+        delta,
+        velocity,
+        pointer: pointerClient,
+        hovered,
+        viewport,
+        pixelRatio: context.pixelRatio.value,
+      });
+      prints.render();
+    }
     dirty = false;
 
     if (!ready) {
@@ -317,6 +336,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
 
   const onPointerMove = (event: PointerEvent) => {
     if (event.pointerType !== "mouse") return;
+    pointerClient.x = event.clientX;
+    pointerClient.y = event.clientY;
+    hovered = event.target instanceof Element ? event.target : null;
     pointerTarget.set((event.clientX / viewport.width) * 2 - 1, 1 - (event.clientY / viewport.height) * 2);
   };
 
@@ -363,7 +385,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   const onPointerUp = (event: PointerEvent) => endHold(event, true);
   const onPointerCancel = (event: PointerEvent) => endHold(event, false);
   const onPointerOut = (event: PointerEvent) => {
-    if (event.pointerType === "mouse" && !event.relatedTarget) pointerTarget.set(0, 0);
+    if (event.pointerType !== "mouse" || event.relatedTarget) return;
+    pointerTarget.set(0, 0);
+    hovered = null;
   };
 
   let resizeTimer = 0;
@@ -372,24 +396,34 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     resizeTimer = window.setTimeout(resize, 120);
   };
 
+  // O laço roda no ticker do GSAP, depois do ScrollSmoother: o palco lê a página
+  // já na posição deste quadro (os prints andam colados na moldura do DOM).
+  let looping = false;
+  function setLooping(on: boolean) {
+    if (on === looping) return;
+    looping = on;
+    if (on) gsap.ticker.add(frame);
+    else gsap.ticker.remove(frame);
+  }
+
   let contextLost = false;
   const onVisibility = () => {
     if (contextLost) return;
-    renderer.setAnimationLoop(document.hidden ? null : frame);
+    setLooping(!document.hidden);
     if (!document.hidden) timer.reset();
   };
   const onContextLost = (event: Event) => {
     event.preventDefault();
     contextLost = true;
     ready = false;
-    renderer.setAnimationLoop(null);
+    setLooping(false);
     options.onLost();
   };
   const onContextRestored = () => {
     contextLost = false;
     dirty = true;
     timer.reset();
-    renderer.setAnimationLoop(document.hidden ? null : frame);
+    setLooping(!document.hidden);
   };
 
   resize();
@@ -402,7 +436,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   document.addEventListener("visibilitychange", onVisibility);
   canvas.addEventListener("webglcontextlost", onContextLost);
   canvas.addEventListener("webglcontextrestored", onContextRestored);
-  renderer.setAnimationLoop(frame);
+  setLooping(true);
 
   return {
     ripple,
@@ -425,7 +459,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       gsap.to(party, { value: on ? 1 : 0, duration: on ? 0.6 : 1.4, ease: "power2.inOut" });
     },
     dispose() {
-      renderer.setAnimationLoop(null);
+      setLooping(false);
       window.clearTimeout(resizeTimer);
       window.clearTimeout(hold.timer);
       window.removeEventListener("resize", onResize);
@@ -442,6 +476,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       lives.clear();
       sky.dispose();
       post.dispose();
+      prints?.dispose();
       renderer.dispose();
     },
   };
