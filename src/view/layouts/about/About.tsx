@@ -8,8 +8,6 @@ import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
 const FACTS = [
   { term: "Hoje", detail: "ForeLegal e Simplex Analytics" },
   { term: "Base", detail: "TypeScript, Next.js, NestJS, MySQL e PostgreSQL" },
-  { term: "Produto próprio", detail: "ChegowIA, SaaS para restaurantes" },
-  { term: "Open source", detail: "spellchecker-real-time, no npm" },
 ];
 
 export default function About() {
