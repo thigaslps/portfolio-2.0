@@ -14,6 +14,7 @@ export type StageApi = {
 let api: StageApi | null = null;
 let ready = false;
 const readyListeners = new Set<() => void>();
+const rebirthListeners = new Set<() => void>();
 const scenes = new Map<string, Scene>();
 const prints = new Set<HTMLElement>();
 // Quem pediu festa e ainda não terminou (o easter egg e a cópia do e-mail podem se sobrepor).
@@ -27,6 +28,22 @@ let partyRequests = 0;
 export const stageController = {
   /** Abertura da página: 0 = ponto de luz, 1 = buraco negro formado. O hero anima. */
   intro: { value: 1 },
+  /**
+   * Big Crunch do "Voltar ao topo": `value` 0 a 1 (1 = tudo num ponto) e `bang`, o
+   * clarão do renascimento. Quem anima é `bigCrunch`; o palco só lê.
+   */
+  crunch: { value: 0, bang: 0 },
+  isReady(): boolean {
+    return ready;
+  },
+  /** O universo renasceu no topo: o hero toca a abertura de novo. */
+  onRebirth(listener: () => void): () => void {
+    rebirthListeners.add(listener);
+    return () => rebirthListeners.delete(listener);
+  },
+  rebirth() {
+    for (const listener of rebirthListeners) listener();
+  },
   /** Chama `callback` quando o palco desenhar o primeiro quadro (ou já, se desenhou). */
   whenReady(callback: () => void): () => void {
     if (ready) {

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { gsap } from "@/lib/gsap";
-import { placeInSlot, type Placement } from "./placement";
+import { crunchScale, unscaleRect } from "./crunch";
+import { placeInSlot, type Placement, type SlotRect } from "./placement";
 import { HOLD_DELAY_MS, INTERACTIVE, PLAY_ZONE } from "./interaction";
 import { createPost } from "./post";
 import { createPrints } from "./prints";
@@ -19,6 +20,8 @@ type StageOptions = {
   getPrints: () => HTMLElement[];
   /** Abertura da página (0 a 1), compartilhada com o hero. */
   intro: { value: number };
+  /** Big Crunch do "Voltar ao topo" (0 a 1) e o clarão do renascimento. */
+  crunch: { value: number; bang: number };
   onReady: () => void;
   /** O canvas parou de desenhar (contexto WebGL perdido). */
   onLost: () => void;
@@ -30,6 +33,8 @@ const FOV = 35;
 const MIN_SLOT = 48;
 /** Um objeto é montado quando o espaço dele chega a esta distância da tela (em telas). */
 const PRELOAD_SCREENS = 1.5;
+/** No Big Crunch, abaixo desta escala a página é quase um ponto: o palco para de medir. */
+const FREEZE_SCALE = 0.05;
 
 type Quality = { tier: number; maxPixelRatio: number; bloom: boolean; samples: number; stars: number; grains: number };
 
@@ -60,6 +65,8 @@ type Live = {
   station: Station | null;
   presence: number;
   placement: Placement | null;
+  /** Último espaço medido (sem a escala do Big Crunch). */
+  rect: SlotRect | null;
 };
 
 /** Cena com espaço medido neste quadro, na ordem da página. */
@@ -167,7 +174,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       live.stationId = target.station;
     }
     if (!live) {
-      live = { scene: entry, stationId: target.station, station: null, presence: 0, placement: null };
+      live = { scene: entry, stationId: target.station, station: null, presence: 0, placement: null, rect: null };
       lives.set(entry.id, live);
     }
     return live;
@@ -205,8 +212,22 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     party: 0,
   };
 
+  /**
+   * O espaço de uma cena na tela. No Big Crunch a página encolhe com `transform`: a
+   * escala sai da medida (o pós-processamento encolhe o palco junto) e, quase num
+   * ponto, vale a última medida.
+   */
+  function measureSlot(live: Live, slot: HTMLElement | null, scale: number): SlotRect | null {
+    if (scale < FREEZE_SCALE) return live.rect;
+    const rect = slot?.getBoundingClientRect() ?? null;
+    live.rect = rect && scale < 1 ? unscaleRect(rect, viewport, scale) : rect;
+    return live.rect;
+  }
+
   function updateStations(delta: number) {
     const present = new Set<string>();
+    const crunching = options.crunch.value > 0;
+    const scale = crunchScale(options.crunch.value);
     lens.strength = 0;
     const visibleIds: string[] = [];
     const measured: Measured[] = [];
@@ -215,8 +236,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       present.add(entry.id);
       const target = entry.getTarget();
       const live = liveFor(entry, target);
-      const rect = target.slot?.getBoundingClientRect();
-      const usable = rect && rect.width >= MIN_SLOT && rect.height >= MIN_SLOT;
+      const rect = measureSlot(live, target.slot, scale);
+      const usable = rect && rect.right - rect.left >= MIN_SLOT && rect.bottom - rect.top >= MIN_SLOT;
       const near =
         usable && rect.top < viewport.height * (1 + PRELOAD_SCREENS) && rect.bottom > -viewport.height * PRELOAD_SCREENS;
 
@@ -225,7 +246,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       if (usable) live.placement = placeInSlot(rect, viewport, target.maxFrac ?? 0.72);
       const goal = usable && live.placement ? view.presence : 0;
       if (usable && live.placement) measured.push({ id: entry.id, live, top: rect.top, bottom: rect.bottom, goal });
-      live.presence = reduced ? goal : damp(live.presence, goal, 5, delta);
+      // No Big Crunch a página pula para o topo no escuro: a presença vai direto.
+      live.presence = reduced || crunching ? goal : damp(live.presence, goal, 5, delta);
 
       const station = live.station;
       if (!station) continue;
@@ -253,7 +275,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       }
     }
 
-    updateStream(measured);
+    if (crunching) stream?.update(null);
+    else updateStream(measured);
 
     // Seções que saíram da página (troca de layout) levam o objeto junto.
     for (const [id, live] of lives) {
@@ -375,7 +398,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     }
 
     const rawVelocity = delta > 0 ? (scrollY - lastScrollY) / delta : 0;
-    velocity = reduced ? 0 : damp(velocity, rawVelocity, 10, delta);
+    // O pulo do Big Crunch não é rolagem: sem rastro de estrela nem aberração.
+    velocity = reduced || options.crunch.value > 0 ? 0 : damp(velocity, rawVelocity, 10, delta);
     lastScrollY = scrollY;
 
     pointer.x = damp(pointer.x, pointerTarget.x, 3, delta);
@@ -391,7 +415,11 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     uniforms.uTime.value = time;
     uniforms.uParty.value = party.value * 0.85;
     uniforms.uAberration.value = Math.min(Math.abs(velocity) / 6000, 1) * 0.02 + warp.value * 0.03;
-    uniforms.uWarp.value = warp.value;
+    // No Big Crunch o desfoque radial do salto puxa tudo para o centro.
+    uniforms.uWarp.value = Math.max(warp.value, options.crunch.value * 0.6);
+    uniforms.uCrunch.value = options.crunch.value;
+    uniforms.uCrunchScale.value = crunchScale(options.crunch.value);
+    uniforms.uBang.value = options.crunch.bang;
     uniforms.uGrain.value = reduced ? 0.02 : 0.028;
     post.render();
     if (prints) {

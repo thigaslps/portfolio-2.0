@@ -1,8 +1,8 @@
 "use client";
 
 import { profile } from "@/data/profile";
-import { scrollToSection } from "@/lib/gsap";
 import ArrowIcon from "@/view/components/icons/ArrowIcon";
+import { bigCrunch } from "@/view/components/stage/bigCrunch";
 
 export default function Footer() {
   return (
@@ -14,7 +14,7 @@ export default function Footer() {
         <p className="hidden [@media(hover:hover)]:block">Dica: digite “thiago” em qualquer lugar da página.</p>
         <button
           type="button"
-          onClick={() => scrollToSection("inicio")}
+          onClick={bigCrunch}
           className="link-draw inline-flex min-h-11 items-center gap-2 self-start whitespace-nowrap text-paper lg:self-auto"
         >
           Voltar ao topo

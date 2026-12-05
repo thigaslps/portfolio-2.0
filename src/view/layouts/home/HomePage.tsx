@@ -49,57 +49,64 @@ export default function HomePage() {
       const holeCenter = () =>
         placeInSlot(slot.getBoundingClientRect(), { width: innerWidth, height: innerHeight }, HOLE_MAX);
 
-      // Abertura (só chegando pelo topo): um ponto de luz colapsa no buraco negro,
-      // com uma onda no espaço, e o nome acende letra por letra junto.
-      const atTop = window.scrollY < 10 && (!location.hash || location.hash === "#inicio");
-      const formation = { value: atTop ? 0 : 1 };
-      stageController.intro.value = formation.value;
       const split = SplitText.create(name.querySelectorAll("[data-name-line]"), { type: "chars", tag: "span" });
       gsap.set(name, { autoAlpha: 1 });
-      const intro = gsap.timeline({ paused: true });
-      if (atTop) {
-        intro.to(
-          formation,
-          {
-            value: 1,
-            duration: FORM_SECONDS,
-            ease: "none",
-            onUpdate: () => {
-              stageController.intro.value = formation.value;
+
+      // Abertura: um ponto de luz colapsa no buraco negro, com uma onda no espaço, e o
+      // nome acende letra por letra junto. Sem o ponto, só o nome e o resto entram.
+      const buildIntro = (fromPoint: boolean) => {
+        const formation = { value: fromPoint ? 0 : 1 };
+        stageController.intro.value = formation.value;
+        const timeline = gsap.timeline({ paused: true });
+        if (fromPoint) {
+          timeline.to(
+            formation,
+            {
+              value: 1,
+              duration: FORM_SECONDS,
+              ease: "none",
+              onUpdate: () => {
+                stageController.intro.value = formation.value;
+              },
             },
+            0,
+          );
+          timeline.call(
+            () => {
+              const hole = holeCenter();
+              if (hole) stageController.ripple(hole.cx, hole.cy, 1.3);
+            },
+            [],
+            COLLAPSE_AT,
+          );
+        }
+        // Cada letra gira de trás para a frente, como se acendesse.
+        timeline.from(
+          split.chars,
+          {
+            yPercent: 60,
+            rotateX: -100,
+            autoAlpha: 0,
+            transformPerspective: 900,
+            transformOrigin: "50% 100% -60px",
+            stagger: 0.05,
+            duration: 1.5,
+            ease: "expo.out",
           },
-          0,
+          fromPoint ? COLLAPSE_AT - 0.05 : 0.35,
         );
-        intro.call(
-          () => {
-            const hole = holeCenter();
-            if (hole) stageController.ripple(hole.cx, hole.cy, 1.3);
-          },
-          [],
-          COLLAPSE_AT,
+        timeline.fromTo(
+          "[data-enter]",
+          { autoAlpha: 0, y: 24 },
+          { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.09 },
+          fromPoint ? 1.25 : 1.1,
         );
-      }
-      // Cada letra gira de trás para a frente, como se acendesse.
-      intro.from(
-        split.chars,
-        {
-          yPercent: 60,
-          rotateX: -100,
-          autoAlpha: 0,
-          transformPerspective: 900,
-          transformOrigin: "50% 100% -60px",
-          stagger: 0.05,
-          duration: 1.5,
-          ease: "expo.out",
-        },
-        atTop ? COLLAPSE_AT - 0.05 : 0.35,
-      );
-      intro.fromTo(
-        "[data-enter]",
-        { autoAlpha: 0, y: 24 },
-        { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.09 },
-        atTop ? 1.25 : 1.1,
-      );
+        return timeline;
+      };
+
+      // Só chegando pelo topo a abertura começa do ponto de luz.
+      const atTop = window.scrollY < 10 && (!location.hash || location.hash === "#inicio");
+      let intro = buildIntro(atTop);
 
       // Começa no primeiro quadro do palco (ou sem ele, depois de um tempo).
       // Rolar, tocar ou apertar uma tecla adianta.
@@ -114,6 +121,14 @@ export default function HomePage() {
       const hurry = () => intro.timeScale(5);
       const hurryEvents = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
       hurryEvents.forEach((type) => window.addEventListener(type, hurry, { passive: true, once: true }));
+
+      // Big Crunch do rodapé: o universo renasce no topo e a abertura toca de novo.
+      const stopRebirth = stageController.onRebirth(() => {
+        started = true;
+        intro.kill();
+        intro = buildIntro(true);
+        intro.play();
+      });
 
       // Saída: ao rolar, as letras caem em espiral no buraco negro, as mais perto primeiro.
       const chars = split.chars as HTMLElement[];
@@ -184,6 +199,8 @@ export default function HomePage() {
       return () => {
         window.clearTimeout(fallback);
         stopWaiting();
+        stopRebirth();
+        intro.kill();
         hurryEvents.forEach((type) => window.removeEventListener(type, hurry));
         stageController.intro.value = 1;
       };

@@ -29,6 +29,7 @@ export default function Stage() {
         getScenes: () => stageController.scenes(),
         getPrints: () => stageController.prints(),
         intro: stageController.intro,
+        crunch: stageController.crunch,
         onReady: () => {
           root.dataset.stage = "ready";
           stageController.markReady();

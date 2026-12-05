@@ -38,14 +38,17 @@ export function getScrollY(): number {
   return smoother ? smoother.scrollTop() : window.scrollY;
 }
 
-/** Rola até uma seção pelo id e leva o foco junto, para teclado e leitor de tela. */
-export function scrollToSection(id: string): void {
+/**
+ * Rola até uma seção pelo id e leva o foco junto, para teclado e leitor de tela.
+ * `smooth: false` pula direto (o Big Crunch volta ao topo com a tela escura).
+ */
+export function scrollToSection(id: string, smooth = !prefersReducedMotion()): void {
   const target = document.getElementById(id);
   if (!target) return;
 
   const smoother = ScrollSmoother.get();
   if (smoother) {
-    smoother.scrollTo(target, !prefersReducedMotion(), "top top");
+    smoother.scrollTo(target, smooth, "top top");
   } else {
     target.scrollIntoView({ block: "start" });
   }

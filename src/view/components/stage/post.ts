@@ -21,8 +21,9 @@ const SAFE_COLOR = /* glsl */ `
 
 /**
  * Último passe: ondulação do espaço-tempo (clique), aberração cromática que
- * cresce com a velocidade da rolagem, festa (giro de matiz), compressão dos
- * brilhos fortes, vinheta e grão de filme.
+ * cresce com a velocidade da rolagem, festa (giro de matiz), Big Crunch (tudo
+ * encolhe para um ponto e renasce num clarão), compressão dos brilhos fortes,
+ * vinheta e grão de filme.
  */
 const finalShader = {
   uniforms: {
@@ -34,6 +35,9 @@ const finalShader = {
     uWarp: { value: 0 },
     uParty: { value: 0 },
     uGrain: { value: 0.028 },
+    uCrunch: { value: 0 },
+    uCrunchScale: { value: 1 },
+    uBang: { value: 0 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -51,6 +55,10 @@ const finalShader = {
     uniform float uWarp;
     uniform float uParty;
     uniform float uGrain;
+    /** Big Crunch: 0 a 1, a escala da imagem (a mesma da página) e o clarão do renascimento. */
+    uniform float uCrunch;
+    uniform float uCrunchScale;
+    uniform float uBang;
     varying vec2 vUv;
 
     ${SAFE_COLOR}
@@ -73,7 +81,10 @@ const finalShader = {
 
     void main() {
       float aspect = uViewport.x / uViewport.y;
-      vec2 uv = vUv;
+      // Big Crunch: a imagem inteira encolhe para o centro, na mesma escala da página.
+      vec2 uv = uCrunch > 0.0 ? 0.5 + (vUv - 0.5) / uCrunchScale : vUv;
+      vec2 q = (vUv - 0.5) * vec2(aspect, 1.0);
+      float r = length(q);
 
       for (int i = 0; i < ${RIPPLES}; i++) {
         vec4 ripple = uRipples[i];
@@ -104,6 +115,21 @@ const finalShader = {
         }
         color = mix(color, trail / 8.0, min(uWarp * 1.2, 0.85));
       }
+
+      if (uCrunch > 0.0) {
+        // Fora da imagem encolhida, o vazio; a borda escurece num disco que aperta,
+        // com um anel de luz no limite.
+        vec2 inside = step(vec2(0.0), uv) * step(uv, vec2(1.0));
+        float limit = uCrunchScale * 0.5 * sqrt(aspect * aspect + 1.0) * mix(1.0, 0.78, uCrunch);
+        color *= inside.x * inside.y * smoothstep(limit, limit * 0.72, r);
+        float rim = (r - limit * 0.86) / (0.0015 + limit * 0.01);
+        color += vec3(1.0, 0.725, 0.56) * exp(-rim * rim) * sin(3.14159 * min(uCrunch, 1.0)) * 0.9;
+        // O ponto: tudo o que sobrou do universo.
+        float point = smoothstep(0.55, 1.0, uCrunch);
+        color += vec3(1.0, 0.95, 0.88) * (exp(-r * r / 0.00006) * 2.5 + exp(-r * 18.0) * 0.25) * point;
+      }
+      // Renascimento: clarão saindo do centro.
+      color += vec3(1.0, 0.95, 0.88) * uBang * (exp(-r * 6.0) * 0.45 + 0.03);
 
       color = mix(color, hueRotate(color, uTime * 2.4), uParty);
       color = softClip(color);

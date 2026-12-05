@@ -54,6 +54,7 @@ export default function Topbar() {
     <>
       <header
         ref={headerRef}
+        data-topbar
         className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
           scrolled && !open ? "bg-ink/75 backdrop-blur-md" : ""
         }`}
