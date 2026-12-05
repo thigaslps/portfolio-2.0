@@ -154,7 +154,11 @@ export default function Experience() {
                 <p data-period={job.period} className="font-mono text-sm text-signal">
                   {job.period}
                 </p>
-                <h3 className="text-[clamp(2rem,4vw,3.5rem)] font-semibold leading-none tracking-[-0.035em]">
+                <h3
+                  data-split
+                  data-reveal
+                  className="text-[clamp(2rem,4vw,3.5rem)] font-semibold leading-none tracking-[-0.035em]"
+                >
                   {job.company}
                 </h3>
                 <p className="font-serif text-xl italic text-muted">{job.role}</p>

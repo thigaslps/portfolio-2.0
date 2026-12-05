@@ -76,7 +76,8 @@ export default function ProjectChapter({ project, number }: { project: Project; 
     <article ref={rootRef} aria-labelledby={headingId} className={first ? "" : "mt-[clamp(6rem,16vh,11rem)]"}>
       <div className="flex flex-wrap items-baseline justify-between gap-3 border-t border-line pt-5">
         <p className="label">
-          <span className="text-signal">{String(number).padStart(2, "0")}</span> · {project.context}
+          <span className="text-signal">{String(number).padStart(2, "0")}</span> ·{" "}
+          <span data-scramble-in>{project.context}</span>
         </p>
         <p className="label normal-case tracking-normal">{projectFacts(project)}</p>
       </div>
@@ -85,6 +86,8 @@ export default function ProjectChapter({ project, number }: { project: Project; 
         <div className="lg:col-span-7 lg:py-10">
           <h3
             id={headingId}
+            data-split
+            data-reveal
             className={`font-semibold leading-[0.88] tracking-[-0.05em] ${
               first ? "text-[clamp(3.25rem,9vw,8.5rem)]" : "text-[clamp(2.75rem,7vw,6.5rem)]"
             }`}

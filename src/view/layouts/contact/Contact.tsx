@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { profile } from "@/data/profile";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import ArrowIcon from "@/view/components/icons/ArrowIcon";
+import { useScrambleIn } from "@/view/components/motion/useScrambleIn";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
 import { stageController } from "@/view/components/stage/stageController";
 import { useStageScene } from "@/view/components/stage/useStageScene";
@@ -23,6 +24,7 @@ export default function Contact() {
   const [copied, setCopied] = useState(false);
   const resetTimer = useRef(0);
   useSplitReveal(rootRef);
+  useScrambleIn(rootRef);
   useStageScene("contato", rootRef, () => ({ station: "pulsar", slot: slotRef.current, maxFrac: 0.7 }));
 
   useGSAP(
@@ -66,7 +68,9 @@ export default function Contact() {
     >
       <div className="wrap grid grid-cols-1 lg:grid-cols-12 lg:gap-6">
         <div className="lg:col-span-7">
-          <p className="label">Contato</p>
+          <p className="label" data-scramble-in>
+            Contato
+          </p>
           <h2
             id="contato-titulo"
             data-split

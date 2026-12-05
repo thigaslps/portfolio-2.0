@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRef } from "react";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
+import { useScrambleIn } from "@/view/components/motion/useScrambleIn";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
 
 const FACTS = [{ term: "Base", detail: "TypeScript, Next.js, NestJS, MySQL e PostgreSQL" }];
@@ -10,6 +11,7 @@ const FACTS = [{ term: "Base", detail: "TypeScript, Next.js, NestJS, MySQL e Pos
 export default function About() {
   const rootRef = useRef<HTMLElement>(null);
   useSplitReveal(rootRef);
+  useScrambleIn(rootRef);
 
   useGSAP(
     () => {
@@ -88,7 +90,9 @@ export default function About() {
           <dl data-facts className="mt-10 grid grid-cols-1 gap-x-6 gap-y-5 border-t border-line pt-8 sm:grid-cols-2">
             {FACTS.map((fact) => (
               <div key={fact.term} data-fact>
-                <dt className="label">{fact.term}</dt>
+                <dt className="label" data-scramble-in>
+                  {fact.term}
+                </dt>
                 <dd className="mt-1.5 text-paper">{fact.detail}</dd>
               </div>
             ))}

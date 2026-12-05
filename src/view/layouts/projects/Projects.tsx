@@ -2,12 +2,14 @@
 
 import { useRef } from "react";
 import type { Project } from "@/types/project";
+import { useScrambleIn } from "@/view/components/motion/useScrambleIn";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
 import ProjectChapter from "./ProjectChapter";
 
 export default function Projects({ projects }: { projects: Project[] }) {
   const rootRef = useRef<HTMLElement>(null);
   useSplitReveal(rootRef);
+  useScrambleIn(rootRef);
 
   return (
     <section

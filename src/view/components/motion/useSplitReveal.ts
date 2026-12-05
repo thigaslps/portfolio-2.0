@@ -4,8 +4,9 @@ import { RefObject } from "react";
 import { SplitText, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 
 /**
- * Títulos marcados com `data-split` sobem linha por linha, por trás de uma
- * máscara, quando entram na tela. Uma vez só; com movimento reduzido, nada.
+ * Títulos marcados com `data-split` entram letra por letra quando chegam na
+ * tela: cada uma sobe de trás da máscara da linha girando em 3D, como uma placa
+ * que vira. Uma vez só; com movimento reduzido, nada.
  */
 export function useSplitReveal(scope: RefObject<HTMLElement | null>) {
   useGSAP(
@@ -18,15 +19,19 @@ export function useSplitReveal(scope: RefObject<HTMLElement | null>) {
 
       targets.forEach((target) => {
         SplitText.create(target, {
-          type: "lines",
+          type: "lines, words, chars",
           mask: "lines",
           autoSplit: true,
           onSplit(self) {
             gsap.set(target, { autoAlpha: 1 });
-            return gsap.from(self.lines, {
-              yPercent: 105,
-              duration: 1.1,
-              stagger: 0.08,
+            return gsap.from(self.chars, {
+              yPercent: 115,
+              rotateX: -95,
+              transformPerspective: 700,
+              transformOrigin: "50% 100% -0.2em",
+              duration: 1.15,
+              ease: "expo.out",
+              stagger: { each: 0.028, from: "start" },
               scrollTrigger: { trigger: target, start: "top 85%", once: true },
             });
           },
