@@ -62,7 +62,7 @@ export default function Contact() {
       tabIndex={-1}
       data-stage-play
       aria-labelledby="contato-titulo"
-      className="relative flex min-h-[100svh] flex-col justify-center py-[clamp(6rem,16vh,12rem)]"
+      className="relative flex flex-col justify-center pb-[clamp(6rem,16vh,12rem)] pt-10 lg:min-h-[100svh] lg:pt-[clamp(6rem,16vh,12rem)]"
     >
       <div className="wrap grid grid-cols-1 lg:grid-cols-12 lg:gap-6">
         <div className="lg:col-span-7">
@@ -115,7 +115,7 @@ export default function Contact() {
             ))}
           </ul>
         </div>
-        <div ref={slotRef} aria-hidden="true" className="order-first mb-8 h-[min(16rem,58svh)] sm:h-[min(20rem,58svh)] lg:order-none lg:col-span-5 lg:mb-0 lg:h-auto" />
+        <div ref={slotRef} aria-hidden="true" className="order-first mb-6 h-[min(14rem,58svh)] sm:h-[min(20rem,58svh)] lg:order-none lg:col-span-5 lg:mb-0 lg:h-auto" />
       </div>
     </section>
   );

@@ -168,13 +168,18 @@ export default function HomePage() {
         },
       });
 
-      // O texto de baixo sobe e some antes de a próxima seção chegar.
-      gsap.to("[data-hero-foot]", {
-        y: -60,
-        autoAlpha: 0,
-        ease: "none",
-        scrollTrigger: { trigger: rootRef.current, start: "top top", end: () => `+=${innerHeight * 0.55}`, scrub: true },
-      });
+      // O texto de baixo sobe e some quando ele mesmo chega ao alto da tela. Pela posição
+      // dele, e não pela rolagem desde o topo: no celular ele começa abaixo da dobra e
+      // sumia enquanto ainda era lido.
+      const foot = rootRef.current?.querySelector("[data-hero-foot]");
+      if (foot) {
+        gsap.to(foot, {
+          y: -60,
+          autoAlpha: 0,
+          ease: "none",
+          scrollTrigger: { trigger: foot, start: "top 30%", end: "bottom top", scrub: true },
+        });
+      }
 
       return () => {
         window.clearTimeout(fallback);

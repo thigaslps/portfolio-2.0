@@ -5,10 +5,7 @@ import { useRef } from "react";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
 
-const FACTS = [
-  { term: "Hoje", detail: "ForeLegal e Simplex Analytics" },
-  { term: "Base", detail: "TypeScript, Next.js, NestJS, MySQL e PostgreSQL" },
-];
+const FACTS = [{ term: "Base", detail: "TypeScript, Next.js, NestJS, MySQL e PostgreSQL" }];
 
 export default function About() {
   const rootRef = useRef<HTMLElement>(null);
@@ -48,7 +45,7 @@ export default function About() {
       ref={rootRef}
       tabIndex={-1}
       aria-labelledby="sobre-titulo"
-      className="relative py-[clamp(6rem,16vh,12rem)]"
+      className="relative pb-10 pt-[clamp(6rem,16vh,12rem)] lg:pb-[clamp(6rem,16vh,12rem)]"
     >
       <div className="wrap grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-6">
         <div className="lg:col-span-6">

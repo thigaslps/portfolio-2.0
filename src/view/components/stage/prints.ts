@@ -124,6 +124,15 @@ export function createPrints(renderer: THREE.WebGLRenderer, camera: THREE.Camera
   const lives = new Map<HTMLElement, Live>();
   const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
   let disposed = false;
+  // Driver que recusou o shader: os prints saem do palco e a imagem do DOM fica.
+  let broken = false;
+
+  /** O programa do material compilou (o three guarda o diagnóstico só quando há erro). */
+  function compiled(material: THREE.Material) {
+    const state = renderer.properties.get(material) as { currentProgram?: { diagnostics?: { runnable: boolean } } };
+    const program = state.currentProgram;
+    return program !== undefined && program.diagnostics?.runnable !== false;
+  }
 
   function load(live: Live) {
     const img = live.element.querySelector("img");
@@ -185,6 +194,7 @@ export function createPrints(renderer: THREE.WebGLRenderer, camera: THREE.Camera
 
   return {
     update(elements, frame) {
+      if (broken) return;
       const present = new Set(elements);
       for (const [element, live] of lives) {
         if (present.has(element)) continue;
@@ -238,6 +248,7 @@ export function createPrints(renderer: THREE.WebGLRenderer, camera: THREE.Camera
       }
     },
     render() {
+      if (broken) return;
       const autoClear = renderer.autoClear;
       renderer.autoClear = false;
       renderer.setRenderTarget(null);
@@ -245,7 +256,14 @@ export function createPrints(renderer: THREE.WebGLRenderer, camera: THREE.Camera
       renderer.autoClear = autoClear;
       // Só agora a imagem do DOM pode sumir: a do canvas já está na tela.
       for (const live of lives.values()) {
-        if (live.mesh?.visible && live.element.dataset.gl !== "on") live.element.dataset.gl = "on";
+        if (!live.mesh?.visible || live.element.dataset.gl === "on") continue;
+        if (!compiled(live.mesh.material)) {
+          broken = true;
+          for (const other of lives.values()) drop(other);
+          lives.clear();
+          return;
+        }
+        live.element.dataset.gl = "on";
       }
     },
     dispose() {

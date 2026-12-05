@@ -51,66 +51,70 @@ export default function Topbar() {
     "inline-flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:text-paper";
 
   return (
-    <header
-      ref={headerRef}
-      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
-        scrolled && !open ? "bg-ink/75 backdrop-blur-md" : ""
-      }`}
-    >
-      <nav aria-label="Principal" className="wrap flex h-[var(--nav-h)] items-center justify-between gap-6">
-        <a href="#inicio" className="text-[0.95rem] font-medium tracking-tight">
-          {profile.name}
-          <span className="text-signal">.</span>
-        </a>
-
-        <ul className="hidden items-center gap-8 md:flex">
-          {navLinks.map((link) => (
-            <li key={link.id}>
-              <a
-                href={`#${link.id}`}
-                className="link-draw py-2 text-sm text-muted hover:text-paper"
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-
-        <div className="flex items-center gap-1">
-          <a href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" className={iconLink}>
-            <FontAwesomeIcon icon={faGithub} className="h-[18px] w-[18px]" />
+    <>
+      <header
+        ref={headerRef}
+        className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
+          scrolled && !open ? "bg-ink/75 backdrop-blur-md" : ""
+        }`}
+      >
+        <nav aria-label="Principal" className="wrap flex h-[var(--nav-h)] items-center justify-between gap-6">
+          <a href="#inicio" className="text-[0.95rem] font-medium tracking-tight">
+            {profile.name}
+            <span className="text-signal">.</span>
           </a>
-          <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className={iconLink}>
-            <FontAwesomeIcon icon={faLinkedinIn} className="h-[18px] w-[18px]" />
-          </a>
-          <button
-            ref={menuButtonRef}
-            type="button"
-            onClick={() => setOpen((value) => !value)}
-            aria-expanded={open}
-            aria-controls="menu-mobile"
-            className="ml-1 inline-flex h-11 items-center gap-2 rounded-full border border-line px-4 text-sm md:hidden"
-          >
-            <span className="relative block h-2.5 w-4" aria-hidden="true">
-              <span
-                className={`absolute left-0 top-0 h-px w-4 bg-paper transition-transform duration-300 ease-brand ${
-                  open ? "translate-y-[5px] rotate-45" : ""
-                }`}
-              />
-              <span
-                className={`absolute bottom-0 left-0 h-px w-4 bg-paper transition-transform duration-300 ease-brand ${
-                  open ? "-translate-y-[4px] -rotate-45" : ""
-                }`}
-              />
-            </span>
-            {open ? "Fechar" : "Menu"}
-          </button>
-        </div>
-      </nav>
 
+          <ul className="hidden items-center gap-8 md:flex">
+            {navLinks.map((link) => (
+              <li key={link.id}>
+                <a
+                  href={`#${link.id}`}
+                  className="link-draw py-2 text-sm text-muted hover:text-paper"
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+
+          <div className="flex items-center gap-1">
+            <a href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" className={iconLink}>
+              <FontAwesomeIcon icon={faGithub} className="h-[18px] w-[18px]" />
+            </a>
+            <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className={iconLink}>
+              <FontAwesomeIcon icon={faLinkedinIn} className="h-[18px] w-[18px]" />
+            </a>
+            <button
+              ref={menuButtonRef}
+              type="button"
+              onClick={() => setOpen((value) => !value)}
+              aria-expanded={open}
+              aria-controls="menu-mobile"
+              className="ml-1 inline-flex h-11 items-center gap-2 rounded-full border border-line px-4 text-sm md:hidden"
+            >
+              <span className="relative block h-2.5 w-4" aria-hidden="true">
+                <span
+                  className={`absolute left-0 top-0 h-px w-4 bg-paper transition-transform duration-300 ease-brand ${
+                    open ? "translate-y-[5px] rotate-45" : ""
+                  }`}
+                />
+                <span
+                  className={`absolute bottom-0 left-0 h-px w-4 bg-paper transition-transform duration-300 ease-brand ${
+                    open ? "-translate-y-[4px] -rotate-45" : ""
+                  }`}
+                />
+              </span>
+              {open ? "Fechar" : "Menu"}
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      {/* Fora do header: o GSAP move o header com transform, e um `fixed` dentro dele
+          ficaria preso à altura da barra em vez de cobrir a tela. */}
       <div
         id="menu-mobile"
-        className={`fixed inset-x-0 bottom-0 top-[var(--nav-h)] -z-10 bg-ink transition-opacity duration-300 md:hidden ${
+        className={`fixed inset-0 z-40 bg-ink pt-[var(--nav-h)] transition-opacity duration-300 md:hidden ${
           open ? "visible opacity-100" : "invisible opacity-0"
         }`}
       >
@@ -136,6 +140,6 @@ export default function Topbar() {
           ))}
         </ul>
       </div>
-    </header>
+    </>
   );
 }
