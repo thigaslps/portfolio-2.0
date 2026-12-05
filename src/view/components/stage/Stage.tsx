@@ -28,6 +28,7 @@ export default function Stage() {
         getScrollY,
         getScenes: () => stageController.scenes(),
         getPrints: () => stageController.prints(),
+        getGlints: () => stageController.glints(),
         intro: stageController.intro,
         crunch: stageController.crunch,
         onReady: () => {

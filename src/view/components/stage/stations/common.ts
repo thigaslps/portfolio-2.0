@@ -46,6 +46,21 @@ export type StationFrame = {
   party: number;
 };
 
+/** Luz que o objeto joga na página (bordas de botões e molduras perto dele). */
+export type StationLight = {
+  /** Centro no espaço do objeto (-0,5 a 0,5, y para cima). */
+  x: number;
+  y: number;
+  /** Meia largura de uma luz em faixa, em tamanhos do objeto; 0 = ponto. */
+  span: number;
+  /** Força, já com a presença: 1 = borda mais perto acesa por inteiro. */
+  power: number;
+  /** Distância em que a luz cai à metade, em tamanhos do objeto. */
+  reach: number;
+  /** Frente de onda (pulsar), em tamanhos do objeto; negativo = luz contínua. */
+  wave: number;
+};
+
 export type Station = {
   object: THREE.Object3D;
   update(frame: StationFrame): void;
@@ -53,6 +68,8 @@ export type Station = {
   burst?(strength: number): void;
   /** Lente gravitacional nas estrelas: raio em fração do tamanho e força de 0 a 1. */
   lens?: { radius: number; strength: number };
+  /** Sem isto, a luz sai do centro com a cor do objeto e cresce com a presença. */
+  light?: StationLight;
   /**
    * Pontos sobre a forma do objeto (no espaço dele), para a matéria que viaja entre as
    * seções. Sem isto, `sampleShape` tira os pontos das linhas e malhas do objeto.

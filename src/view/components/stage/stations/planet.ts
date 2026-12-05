@@ -120,9 +120,12 @@ export function createPlanet(context: StationContext): Station {
   );
   mesh.renderOrder = 40;
   group.add(mesh);
+  // O crescente do eclipse acende a borda de cima da foto; o anel de diamante, mais.
+  const light = { x: 0, y: 0, span: 0, power: 0, reach: 0.7, wave: -1 };
 
   return {
     object: group,
+    light,
     update(frame) {
       uniforms.uPresence.value = smoothstep(0, 1, context.reduced ? 1 : frame.presence);
       // O sol cruza por trás, sempre por cima: entra pela esquerda, eclipse total quando
@@ -135,6 +138,12 @@ export function createPlanet(context: StationContext): Station {
         Math.cos(angle) * away + frame.pointer.x * 0.015,
         Math.sin(angle) * away + frame.pointer.y * 0.015,
       );
+      const sun = uniforms.uSun.value;
+      const length = Math.max(sun.length(), 0.0001);
+      // O sol está no quadrado de -1 a 1; o objeto vai de -0,5 a 0,5.
+      light.x = (sun.x / length) * R * 0.5;
+      light.y = (sun.y / length) * R * 0.5;
+      light.power = smoothstep(0.2, 1, frame.presence) * (0.55 + 0.9 * (1 - smoothstep(0.05, 0.16, away)));
       uniforms.uTime.value = context.reduced ? 0 : frame.time;
       uniforms.uPixel.value = 2 / Math.max(1, frame.size * context.pixelRatio.value);
     },

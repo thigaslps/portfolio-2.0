@@ -3,13 +3,15 @@ import { gsap } from "@/lib/gsap";
 import { crunchScale, unscaleRect } from "./crunch";
 import { placeInSlot, type Placement, type SlotRect } from "./placement";
 import { HOLD_DELAY_MS, INTERACTIVE, PLAY_ZONE } from "./interaction";
+import { createGlints } from "./glints";
+import type { PageLight } from "./light";
 import { createPost } from "./post";
 import { createPrints } from "./prints";
 import { slotPresence, slotTransit } from "./presence";
 import { createSky } from "./sky";
 import { createStream } from "./stream";
 import { damp, type Station, type StationContext, type StationFrame } from "./stations/common";
-import { createStation } from "./stations";
+import { STATION_TINTS, createStation } from "./stations";
 import type { StageApi } from "./stageController";
 import type { Scene, SceneTarget, StationId } from "./types";
 
@@ -18,6 +20,8 @@ type StageOptions = {
   getScrollY: () => number;
   getScenes: () => Scene[];
   getPrints: () => HTMLElement[];
+  /** Bordas que a luz dos objetos acende (`<Glint />`). */
+  getGlints: () => HTMLElement[];
   /** Abertura da página (0 a 1), compartilhada com o hero. */
   intro: { value: number };
   /** Big Crunch do "Voltar ao topo" (0 a 1) e o clarão do renascimento. */
@@ -69,6 +73,17 @@ type Live = {
   rect: SlotRect | null;
 };
 
+/** Luz de quem não define a sua: do centro, com a cor do objeto, crescendo com a presença. */
+const DEFAULT_LIGHT = { x: 0, y: 0, span: 0, power: 0.6, reach: 0.8, wave: -1 };
+
+/** Cor de cada objeto no formato do CSS `rgb(r g b)`. */
+const CSS_TINTS = Object.fromEntries(
+  Object.entries(STATION_TINTS).map(([id, color]) => [
+    id,
+    [color.r, color.g, color.b].map((channel) => Math.round(Math.min(channel, 1) * 255)).join(" "),
+  ]),
+) as Record<StationId, string>;
+
 /** Cena com espaço medido neste quadro, na ordem da página. */
 type Measured = { id: string; live: Live; top: number; bottom: number; goal: number };
 
@@ -102,6 +117,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   // Prints em WebGL só com mouse: no toque a rolagem nativa anda fora do quadro do palco.
   const prints =
     !reduced && window.matchMedia("(hover: hover) and (pointer: fine)").matches ? createPrints(renderer, camera) : null;
+  // A luz dos objetos nas bordas da página (botões e molduras perto deles).
+  const glints = createGlints();
+  const lights: PageLight[] = [];
   const pointerClient = { x: -1, y: -1 };
   let hovered: Element | null = null;
 
@@ -229,6 +247,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     const crunching = options.crunch.value > 0;
     const scale = crunchScale(options.crunch.value);
     lens.strength = 0;
+    lights.length = 0;
     const visibleIds: string[] = [];
     const measured: Measured[] = [];
 
@@ -266,6 +285,20 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       frameState.hold = hold.active && hold.sceneId === entry.id ? hold.charge.value : 0;
       station.update(frameState);
       visibleIds.push(entry.id);
+
+      const light = station.light ?? { ...DEFAULT_LIGHT, power: DEFAULT_LIGHT.power * live.presence };
+      if (light.power > 0.001 && !crunching) {
+        lights.push({
+          x: cx + light.x * size,
+          y: cy - light.y * size,
+          span: light.span * size,
+          power: light.power,
+          reach: light.reach * size,
+          front: light.wave * size,
+          width: size * 0.22,
+          color: CSS_TINTS[live.stationId],
+        });
+      }
 
       if (station.lens && station.lens.strength > lens.strength) {
         lens.x = cx;
@@ -409,6 +442,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     frameState.party = party.value;
 
     updateStations(delta);
+    glints.update(options.getGlints(), lights, viewport.height);
     sky.update({ time, scrollY, velocity, parallax: pointer, lens, warp });
 
     const uniforms = post.uniforms;

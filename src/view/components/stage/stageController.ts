@@ -17,6 +17,7 @@ const readyListeners = new Set<() => void>();
 const rebirthListeners = new Set<() => void>();
 const scenes = new Map<string, Scene>();
 const prints = new Set<HTMLElement>();
+const glints = new Set<HTMLElement>();
 // Quem pediu festa e ainda não terminou (o easter egg e a cópia do e-mail podem se sobrepor).
 let partyRequests = 0;
 
@@ -79,6 +80,16 @@ export const stageController = {
   },
   prints(): HTMLElement[] {
     return Array.from(prints);
+  },
+  /** Borda que a luz dos objetos 3D acende (`<Glint />`). */
+  registerGlint(element: HTMLElement): () => void {
+    glints.add(element);
+    return () => {
+      glints.delete(element);
+    };
+  },
+  glints(): HTMLElement[] {
+    return Array.from(glints);
   },
   ripple(clientX: number, clientY: number, strength?: number) {
     api?.ripple(clientX, clientY, strength);

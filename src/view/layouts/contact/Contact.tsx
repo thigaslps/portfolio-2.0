@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { profile } from "@/data/profile";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import ArrowIcon from "@/view/components/icons/ArrowIcon";
+import Glint from "@/view/components/stage/Glint";
 import { useScrambleIn } from "@/view/components/motion/useScrambleIn";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
 import { stageController } from "@/view/components/stage/stageController";
@@ -97,6 +98,7 @@ export default function Contact() {
               className="btn btn-primary min-h-12 shrink-0 self-start px-5 sm:self-auto"
             >
               <span aria-live="polite">{copied ? "Copiado" : "Copiar e-mail"}</span>
+              <Glint />
             </button>
           </div>
 

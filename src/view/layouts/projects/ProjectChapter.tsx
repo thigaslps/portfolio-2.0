@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef } from "react";
 import type { Project } from "@/types/project";
 import AppFrame from "@/view/components/appFrame/AppFrame";
+import Glint from "@/view/components/stage/Glint";
 import { useStagePrint } from "@/view/components/stage/useStagePrint";
 import { useStageScene } from "@/view/components/stage/useStageScene";
 import ApiTerminal from "./ApiTerminal";
@@ -55,6 +56,7 @@ function ScreenPrints({ media }: { media: Extract<Project["media"], { type: "scr
               className="block aspect-[9/16] h-auto w-full object-cover object-top"
             />
           </div>
+          <Glint />
         </div>
       ) : null}
     </div>

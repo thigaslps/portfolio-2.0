@@ -4,7 +4,8 @@ import type { Placement } from "./placement";
 import { createRng } from "./random";
 import { sampleShape } from "./shapes";
 import { additive } from "./sky";
-import { COLORS, type Station } from "./stations/common";
+import type { Station } from "./stations/common";
+import { STATION_TINTS } from "./stations";
 import type { StationId } from "./types";
 
 /** Quanto do caminho cada grão leva para atravessar (o resto é a espera para sair). */
@@ -13,19 +14,6 @@ const FLIGHT = 0.5;
 const BLUR_SECONDS = 0.035;
 /** Rastro máximo, em fração da viagem de um grão: mais que isso vira fumaça. */
 const MAX_TAIL = 0.01;
-
-/** Cor da matéria de cada objeto (a do brilho dele). */
-const TINTS: Record<StationId, THREE.Color> = {
-  blackHole: COLORS.amber,
-  chegowia: COLORS.signal,
-  spellchecker: COLORS.paper,
-  apiTask: COLORS.cool,
-  taskManager: COLORS.paper,
-  stack: COLORS.signal,
-  galaxy: COLORS.amber,
-  planet: COLORS.amber,
-  pulsar: COLORS.cool,
-};
 
 /**
  * Cada grão sai de um ponto da forma de cima (`aFrom`) e pousa num ponto da de baixo
@@ -239,8 +227,8 @@ export function createStream(count: number): Stream {
     from.needsUpdate = true;
     to.needsUpdate = true;
     seeds.needsUpdate = true;
-    uniforms.uTintFrom.value.copy(TINTS[fromEnd.stationId]);
-    uniforms.uTintTo.value.copy(TINTS[toEnd.stationId]);
+    uniforms.uTintFrom.value.copy(STATION_TINTS[fromEnd.stationId]);
+    uniforms.uTintTo.value.copy(STATION_TINTS[toEnd.stationId]);
   }
 
   const position = new THREE.Vector3();

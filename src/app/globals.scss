@@ -98,6 +98,7 @@ canvas {
   }
 
   .btn {
+    position: relative;
     display: inline-flex;
     min-height: 3rem;
     align-items: center;
@@ -152,6 +153,69 @@ canvas {
     }
   }
 
+  /*
+   * Luz dos objetos 3D na borda (<Glint />): o anel é a borda do pai (máscara que só
+   * deixa passar 1px), o brilho anda nele e o reflexo se espalha a partir do mesmo ponto.
+   * O palco só muda `transform` e `opacity`; a cor vem em --glint ("r g b").
+   */
+  /* Apagado, sai da pintura: camadas paradas na página custam quadro na rolagem. */
+  .glint {
+    position: absolute;
+    inset: -1px;
+    display: none;
+    border-radius: inherit;
+    pointer-events: none;
+
+    &[data-glint="inside"] {
+      inset: 0;
+    }
+
+    &[data-lit] {
+      display: block;
+    }
+  }
+
+  .glint-rim {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    padding: 1px;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+
+  .glint-spot,
+  .glint-halo {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: 50%;
+    opacity: 0;
+  }
+
+  /* Núcleo quase branco (quente demais para ter cor) e a cor da luz em volta. */
+  .glint-spot {
+    width: 20rem;
+    height: 20rem;
+    margin: -10rem 0 0 -10rem;
+    background: radial-gradient(
+      closest-side,
+      rgb(255 250 242),
+      rgb(var(--glint, 255 185 143)) 22%,
+      rgb(var(--glint, 255 185 143) / 0)
+    );
+  }
+
+  .glint-halo {
+    width: 16rem;
+    height: 16rem;
+    margin: -8rem 0 0 -8rem;
+    background: radial-gradient(closest-side, rgb(var(--glint, 255 185 143) / 0.42), rgb(var(--glint, 255 185 143) / 0));
+  }
+
   .chip {
     display: inline-flex;
     align-items: center;
@@ -178,6 +242,31 @@ html.has-cursor * {
 .split-line-mask {
   padding-bottom: 0.18em;
   margin-bottom: -0.18em;
+}
+
+/*
+ * Nome do hero em brasa: uma cópia âmbar de cada letra (criada no JS, por isso fora do
+ * @layer) que acende quando a letra cai no buraco negro e esfria quando ela aparece.
+ */
+/*
+ * `inline-block`: com `tag: "span"` o SplitText deixa a letra `inline`, e transform não
+ * pega. Camada própria: na queda as letras mexem a cada quadro e repintavam o hero.
+ */
+.name-char {
+  position: relative;
+  display: inline-block;
+  will-change: transform;
+}
+
+.name-ember {
+  position: absolute;
+  inset: 0;
+  color: #ffb98f;
+  /* Um desfoque curto só: o longo repinta caro a cada quadro enquanto a letra cai. */
+  text-shadow: 0 0 0.07em rgb(255 130 70 / 0.95);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Botões magnéticos: o cursor (cursor/Cursor.tsx) puxa o botão por estas variáveis. */

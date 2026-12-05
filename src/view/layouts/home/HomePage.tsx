@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { profile } from "@/data/profile";
 import { ScrollTrigger, SplitText, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import ArrowIcon from "@/view/components/icons/ArrowIcon";
+import Glint from "@/view/components/stage/Glint";
 import { placeInSlot } from "@/view/components/stage/placement";
 import { stageController } from "@/view/components/stage/stageController";
 import { useStageScene } from "@/view/components/stage/useStageScene";
@@ -49,8 +50,21 @@ export default function HomePage() {
       const holeCenter = () =>
         placeInSlot(slot.getBoundingClientRect(), { width: innerWidth, height: innerHeight }, HOLE_MAX);
 
-      const split = SplitText.create(name.querySelectorAll("[data-name-line]"), { type: "chars", tag: "span" });
+      const split = SplitText.create(name.querySelectorAll("[data-name-line]"), {
+        type: "chars",
+        tag: "span",
+        charsClass: "name-char",
+      });
       gsap.set(name, { autoAlpha: 1 });
+      // Brasa de cada letra: a mesma letra em âmbar por cima, só a opacidade muda.
+      const embers = (split.chars as HTMLElement[]).map((char) => {
+        const ember = document.createElement("span");
+        ember.className = "name-ember";
+        ember.setAttribute("aria-hidden", "true");
+        ember.textContent = char.textContent;
+        char.appendChild(ember);
+        return ember;
+      });
 
       // Abertura: um ponto de luz colapsa no buraco negro, com uma onda no espaço, e o
       // nome acende letra por letra junto. Sem o ponto, só o nome e o resto entram.
@@ -80,7 +94,8 @@ export default function HomePage() {
             COLLAPSE_AT,
           );
         }
-        // Cada letra gira de trás para a frente, como se acendesse.
+        // Cada letra gira de trás para a frente, como se acendesse, e chega em brasa.
+        const lettersAt = fromPoint ? COLLAPSE_AT - 0.05 : 0.35;
         timeline.from(
           split.chars,
           {
@@ -93,7 +108,13 @@ export default function HomePage() {
             duration: 1.5,
             ease: "expo.out",
           },
-          fromPoint ? COLLAPSE_AT - 0.05 : 0.35,
+          lettersAt,
+        );
+        timeline.fromTo(
+          embers,
+          { autoAlpha: fromPoint ? 0.95 : 0.6 },
+          { autoAlpha: 0, stagger: 0.05, duration: 1.6, ease: "power2.in" },
+          lettersAt,
         );
         timeline.fromTo(
           "[data-enter]",
@@ -172,6 +193,9 @@ export default function HomePage() {
             const cos = Math.cos(angle);
             const sin = Math.sin(angle);
             const remain = 1 - t;
+            // Esquenta enquanto cai.
+            const heat = gsap.utils.clamp(0, 1, t / 0.45);
+            gsap.set(embers[index], { autoAlpha: heat * heat * (3 - 2 * heat) });
             gsap.set(char, {
               x: dx - (dx * cos - dy * sin) * remain,
               y: dy - (dx * sin + dy * cos) * remain,
@@ -270,10 +294,12 @@ export default function HomePage() {
               <a href="#projetos" className="btn btn-primary">
                 Ver projetos
                 <ArrowIcon direction="down" />
+                <Glint />
               </a>
               <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
                 LinkedIn
                 <ArrowIcon />
+                <Glint />
               </a>
             </div>
           </div>

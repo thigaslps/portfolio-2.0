@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { useScrambleIn } from "@/view/components/motion/useScrambleIn";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
+import Glint from "@/view/components/stage/Glint";
 import { useStageScene } from "@/view/components/stage/useStageScene";
 
 const FACTS = [{ term: "Base", detail: "TypeScript, Next.js, NestJS, MySQL e PostgreSQL" }];
@@ -61,7 +62,7 @@ export default function About() {
             aria-hidden="true"
             className="pointer-events-none absolute left-[20%] top-0 aspect-square w-[80%] -translate-y-1/2 lg:left-[32%]"
           />
-          <div data-photo-frame className="overflow-hidden rounded-2xl border border-line bg-ink-2">
+          <div data-photo-frame className="relative overflow-hidden rounded-2xl border border-line bg-ink-2">
             <div data-photo className="will-change-transform">
               <Image
                 src="/profile-photo.png"
@@ -72,6 +73,7 @@ export default function About() {
                 className="block h-auto w-full"
               />
             </div>
+            <Glint inside />
           </div>
         </div>
 

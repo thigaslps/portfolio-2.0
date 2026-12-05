@@ -221,9 +221,13 @@ export function createPulsar(context: StationContext): Station {
 
   const nova = { value: 0 };
   const state = { angle: 0, speed: 2.4, charge: 0 };
+  // Cada pulso acende o botão do e-mail quando a frente passa por ele (a luz anda na
+  // frente dos anéis, que somem cedo).
+  const light = { x: 0, y: 0, span: 0, power: 0, reach: 1, wave: -1 };
 
   return {
     object: group,
+    light,
     update(frame) {
       const enter = context.reduced ? 1 : frame.presence;
       state.charge = damp(state.charge, frame.hold, 4, frame.delta);
@@ -252,6 +256,10 @@ export function createPulsar(context: StationContext): Station {
         ring.scale.setScalar(radius);
         (ring.material as LineMaterial).opacity = (1 - age) ** 2 * 0.65 * smoothstep(0.5, 1, enter) * reform;
       });
+
+      const pulse = 1.1 / (1 + boost * 1.5);
+      light.power = power * (0.9 + boost * 0.5) + Math.max(0, 1 - nova.value * 2.2) * Math.sign(nova.value) * 1.5;
+      light.wave = context.reduced ? -1 : ((frame.time / pulse) % 1) * 1.8;
 
       const age = nova.value;
       shellUniforms.uAge.value = age;

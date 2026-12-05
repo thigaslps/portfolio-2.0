@@ -229,9 +229,12 @@ export function createBlackHole(context: StationContext): Station {
   group.add(jets, quad);
 
   const state = { feed: 0, incl: 0.12, azimuth: 0, zoom: 0 };
+  // O disco ilumina os botões do hero; o clarão do colapso acende tudo de uma vez.
+  const light = { x: 0, y: -0.02, span: 0.36, power: 0, reach: 0.7, wave: -1 };
   const station: Station = {
     object: group,
     lens: { radius: 0, strength: 0 },
+    light,
     update(frame) {
       uniforms.uSteps.value = STEPS[context.tier] ?? 52;
       uniforms.uTime.value = frame.time;
@@ -258,6 +261,9 @@ export function createBlackHole(context: StationContext): Station {
       uniforms.uIncl.value = state.incl;
       uniforms.uAzimuth.value = state.azimuth;
       uniforms.uFeed.value = state.feed;
+
+      light.power =
+        frame.presence * uniforms.uHorizon.value * (1 + state.feed * 0.8 + uniforms.uFlash.value * 2.5);
 
       const grow = 1 + state.zoom * 1.1 + state.feed * 0.08;
       quad.scale.setScalar(QUAD * grow);
