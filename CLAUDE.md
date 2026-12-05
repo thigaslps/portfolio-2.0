@@ -53,8 +53,16 @@ docs/superpowers/        spec e plano do redesign
   linhas grossas, pontos de luz, texto em textura). 1 unidade = tamanho do espaço; o
   objeto deve caber em -0,5…0,5. Cores cruas em sRGB (`ColorManagement` desligado) e luz
   somada com cor pré-multiplicada.
-- O palco não reage a hover: o ponteiro só inclina um pouco os objetos. Efeitos pontuais
-  por `stageController` (`ripple`, `burst(cenaId)`, `celebrate`).
+- Os objetos 3D não reagem a hover: o ponteiro só inclina um pouco (os prints em WebGL são a
+  exceção: ondulam sob o mouse). Efeitos pontuais
+  por `stageController` (`ripple`, `burst(cenaId)`, `celebrate`, `warp(direção)` no salto
+  do menu); a abertura do hero anima `stageController.intro` (0 a 1).
+- O laço do palco roda no `gsap.ticker`, depois do ScrollSmoother: o canvas lê a página na
+  posição do mesmo quadro (sem isso o que é desenhado no lugar do DOM anda atrasado).
+- Prints em WebGL: `useStagePrint(ref)` num `div` `data-gl-print` em volta da imagem
+  (`data-gl-radius` = raios dos cantos em px, ordem do CSS). Só com mouse e sem movimento
+  reduzido; são desenhados depois do pós-processamento, e a imagem do DOM só some
+  (`data-gl="on"`) depois do primeiro quadro no canvas, se o shader compilou.
 - Cursor próprio (`cursor/Cursor.tsx`) só com mouse e sem movimento reduzido; as regras de
   área de brincar e do tempo de segurar ficam em `stage/interaction.ts`, usadas pelos dois.
 - `?stage-quality=high|low` força a qualidade do palco (útil no teste headless).
@@ -64,7 +72,16 @@ docs/superpowers/        spec e plano do redesign
 - Teste visual do palco na GPU real, headless: Chrome com `--use-gl=angle --use-angle=gl
   --enable-gpu --ignore-gpu-blocklist`. O SwiftShader padrão roda a ~1 quadro/s e esconde
   erros de driver (NaN).
-- Títulos com revelação por linha: `data-split data-reveal` + `useSplitReveal(ref)`.
+- Títulos: `data-split data-reveal` + `useSplitReveal(ref)` (letra por letra em 3D, de trás
+  da máscara da linha; o SplitText põe o texto inteiro em `aria-label`).
+- Rótulos que embaralham ao entrar: `data-scramble-in` (só texto, sem marcação dentro) +
+  `useScrambleIn(ref)`; o leitor de tela lê uma cópia `sr-only` com o texto real.
+- Saída de elementos com a rolagem: pela posição do próprio elemento (`trigger` nele), nunca
+  pela rolagem desde o topo da página; no celular o elemento começa abaixo da dobra.
+- Nada `fixed` dentro de elemento que o GSAP move com `transform` (o header): o `fixed` fica
+  preso a ele. O menu do celular é irmão do header.
+- Botões magnéticos: `.btn` e `[data-magnetic]`; o cursor anima `--mx`/`--my` e o CSS aplica
+  com `translate` (soma com o `transform` do hover/clique). Só com o cursor próprio.
 - Erros de rede do GitHub não quebram a página: `getGithubRepos()` devolve `[]` e a URL do
   repositório é derivada do nome.
 - Testes: `node --test` com type stripping (`src/**/*.test.ts`), para regra de dados.
@@ -86,10 +103,13 @@ docs/superpowers/        spec e plano do redesign
 - Um objeto 3D por seção, nítido (vidro escuro com borda acesa, linhas finas, pontos de
   luz): buraco negro (hero), balão de conversa (ChegowIA), teclas que corrigem "voce"
   (spellchecker), servidor com GET/POST/PUT/DELETE (API Kanban), quadro Kanban (Task
-  Manager), pilha de quatro placas (stack), galáxia com os empregos (experiência) e pulsar
-  (contato). Objeto nunca fica atrás de texto: sem espaço livre, só o céu.
+  Manager), pilha de quatro placas (stack), galáxia com os empregos (experiência), planeta
+  com eclipse nascendo de trás da foto (sobre) e pulsar (contato). Objeto nunca fica atrás
+  de texto: sem espaço livre, só o céu (atrás da foto pode).
 - Pós-processamento: bloom leve, ondas de choque no espaço, aberração cromática pela
-  velocidade da rolagem, vinheta e granulação.
+  velocidade da rolagem, vinheta e granulação; no salto do menu, desfoque radial e estrelas
+  esticadas (velocidade da luz).
+- Cursor próprio: ponto + anel; sobre botão, o anel vira a moldura do botão.
 - Alvos de toque com no mínimo 44px; foco visível com contorno `signal`.
 
 ## Modelo de dados
@@ -151,3 +171,15 @@ npm run build
 - 2026-12-04 · Tela cinza da seção Sobre em diante (GPU AMD): o feixe do pulsar fazia `pow` de
   UV negativa na borda e gerava NaN, que o bloom espalhava pela tela. Corrigido na origem, com
   proteção contra NaN na entrada do bloom e no passe final.
+- 2026-12-05 · Abertura: chegando pelo topo, um ponto de luz colapsa no buraco negro (disco
+  cresce girando, clarão e onda no espaço) e o nome acende letra por letra; rolar, tocar ou
+  apertar tecla adianta. Salto pelo menu vira viagem na velocidade da luz.
+- 2026-12-05 · Prints dos projetos em WebGL (ondulam com a rolagem e com o mouse) só com mouse:
+  no toque a rolagem nativa anda fora do quadro do palco. Com shader recusado pelo driver, fica
+  a imagem do DOM (a moldura chegou a ficar vazia durante o desenvolvimento).
+- 2026-12-05 · Sobre só com "Base": "Hoje", "Produto próprio" e "Open source" saíram (o
+  ChegowIA e o spellchecker já estão nos projetos). Abaixo de lg, menos espaço até o Contato.
+- 2026-12-05 · Menu do celular fora do header e texto de baixo do hero saindo pela própria
+  posição: no celular o menu vazava por cima da barra e o texto apagava enquanto era lido.
+- 2026-12-05 · Títulos letra por letra em 3D, rótulos embaralhando, planeta com eclipse no
+  Sobre e botões magnéticos com o cursor virando a moldura deles.
