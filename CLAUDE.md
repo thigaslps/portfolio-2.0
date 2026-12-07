@@ -73,9 +73,10 @@ docs/superpowers/        spec e plano do redesign
   (como `scrollToSection`), que desfaz tudo no fim e refaz o `ScrollTrigger.refresh` se
   houve um no meio.
 - Luz na página: `<Glint />` (`stage/Glint.tsx`) dentro de um pai `relative` (`inside` em
-  moldura com `overflow-hidden`, que corta a borda). O palco mede o pai e move brilho e
-  reflexo só com `transform`/`opacity`; apagada, a borda fica `display: none` (camada parada
-  na página custa quadro na rolagem).
+  moldura com `overflow-hidden`, que corta a borda). O palco mede o pai (com o raio dos
+  cantos: a luz cai na curva, não no canto do retângulo) e move brilho e reflexo só com
+  `transform`/`opacity`; o reflexo é uma elipse girada pela normal da borda. Apagada, a
+  borda fica `display: none` (camada parada na página custa quadro na rolagem).
 - SplitText com `tag: "span"` deixa a letra `inline`, onde transform não pega: dê
   `inline-block` pela `charsClass` (o nome do hero usa `.name-char`, com camada própria, e a
   brasa `.name-ember`, só com `autoAlpha`).
@@ -218,3 +219,6 @@ npm run build
   movimento reduzido, o "Voltar ao topo" só rola e a luz fica parada.
 - 2026-12-05 · A queda do nome em espiral e o giro da abertura não aconteciam (letras
   `inline`); corrigido com `inline-block`.
+- 2026-12-07 · Reflexo da luz nas bordas: era um círculo de 16rem centrado no canto do
+  retângulo do botão (fora da pílula) e aparecia como uma luz solta ao lado do "Copiar
+  e-mail". Agora cai na curva e é uma elipse pequena deitada na borda.

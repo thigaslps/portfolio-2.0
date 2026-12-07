@@ -33,6 +33,24 @@ test("luz em faixa: acende o meio da borda que fica embaixo dela", () => {
   assert.deepEqual([hit.x, hit.y], [100, 0]);
 });
 
+test("numa caixa arredondada, a luz bate na curva do canto, não no canto do retângulo", () => {
+  const pill = { ...box, radius: 999 };
+  const hit = litPoint(pill, light(400, 0));
+  assert.deepEqual([hit.x, hit.y].map((value) => Math.round(value * 10) / 10), [192.7, 7.3]);
+  // Atrás da pílula, perto da ponta: a curva mais perto.
+  const behind = litPoint(pill, light(110, 120));
+  assert.deepEqual([behind.x, behind.y].map((value) => Math.round(value * 10) / 10), [1.3, 17.1]);
+  // No meio do lado reto, igual à caixa sem raio.
+  assert.deepEqual(Object.values(litPoint(pill, light(200, 0))), Object.values(litPoint(box, light(200, 0))));
+});
+
+test("a normal aponta para fora da borda no ponto aceso", () => {
+  const round = (value: number) => Math.round(value * 1000) / 1000;
+  assert.equal(round(litPoint(box, light(200, 0)).normal), round(-Math.PI / 2));
+  assert.equal(round(litPoint(box, light(120, 140)).normal), round(Math.PI / 2));
+  assert.equal(round(litPoint({ ...box, radius: 999 }, light(400, 0)).normal), round(-Math.PI / 4));
+});
+
 test("a força cai com a distância e some longe", () => {
   const near = litPoint(box, light(200, 50)).strength;
   const far = litPoint(box, light(200, -100)).strength;

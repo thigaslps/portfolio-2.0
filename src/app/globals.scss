@@ -155,7 +155,7 @@ canvas {
 
   /*
    * Luz dos objetos 3D na borda (<Glint />): o anel é a borda do pai (máscara que só
-   * deixa passar 1px), o brilho anda nele e o reflexo se espalha a partir do mesmo ponto.
+   * deixa passar 1px), o brilho anda nele e o reflexo se deita na borda no mesmo ponto.
    * O palco só muda `transform` e `opacity`; a cor vem em --glint ("r g b").
    */
   /* Apagado, sai da pintura: camadas paradas na página custam quadro na rolagem. */
@@ -209,10 +209,14 @@ canvas {
     );
   }
 
+  /*
+   * Elipse deitada na borda (o palco gira pela normal): redonda e grande, ficava no vazio
+   * ao lado do botão e parecia uma luz solta fora do lugar.
+   */
   .glint-halo {
-    width: 16rem;
-    height: 16rem;
-    margin: -8rem 0 0 -8rem;
+    width: 6.5rem;
+    height: 2.5rem;
+    margin: -1.25rem 0 0 -3.25rem;
     background: radial-gradient(closest-side, rgb(var(--glint, 255 185 143) / 0.42), rgb(var(--glint, 255 185 143) / 0));
   }
 
