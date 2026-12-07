@@ -221,7 +221,7 @@ export function createPulsar(context: StationContext): Station {
 
   const nova = { value: 0 };
   const state = { angle: 0, speed: 2.4, charge: 0, phase: 0 };
-  // Cada pulso acende o botão do e-mail quando a frente passa por ele (a luz anda na
+  // Cada pulso acende as bordas por perto quando a frente passa por elas (a luz anda na
   // frente dos anéis, que somem cedo).
   const light = { x: 0, y: 0, span: 0, power: 0, reach: 1, wave: -1 };
 

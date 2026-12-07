@@ -229,7 +229,7 @@ export function createBlackHole(context: StationContext): Station {
   group.add(jets, quad);
 
   const state = { feed: 0, incl: 0.12, azimuth: 0, zoom: 0 };
-  // O disco ilumina os botões do hero; o clarão do colapso acende tudo de uma vez.
+  // O disco ilumina como uma faixa as bordas por perto; o clarão do colapso acende tudo de uma vez.
   const light = { x: 0, y: -0.02, span: 0.36, power: 0, reach: 0.7, wave: -1 };
   const station: Station = {
     object: group,

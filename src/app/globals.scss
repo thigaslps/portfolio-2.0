@@ -98,7 +98,6 @@ canvas {
   }
 
   .btn {
-    position: relative;
     display: inline-flex;
     min-height: 3rem;
     align-items: center;
@@ -211,7 +210,7 @@ canvas {
 
   /*
    * Elipse deitada na borda (o palco gira pela normal): redonda e grande, ficava no vazio
-   * ao lado do botão e parecia uma luz solta fora do lugar.
+   * ao lado da borda e parecia uma luz solta fora do lugar.
    */
   .glint-halo {
     width: 6.5rem;

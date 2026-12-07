@@ -135,8 +135,8 @@ docs/superpowers/        spec e plano do redesign
 - Entre um objeto e o seguinte, grãos nítidos saem da forma de cima e pousam na de baixo
   com a rolagem. "Voltar ao topo" faz o Big Crunch: tudo cai num ponto, o topo volta no
   escuro e o universo renasce num clarão.
-- Os objetos iluminam o que está perto: borda dos botões do hero, molduras dos projetos,
-  borda de cima da foto (eclipse) e o botão do e-mail (pulso do pulsar). O nome do hero
+- Os objetos iluminam o que está perto: molduras dos projetos e borda de cima da foto
+  (eclipse). Botões não recebem luz. O nome do hero
   chega em brasa e esquenta ao cair no buraco negro.
 - Cursor próprio: ponto + anel; sobre botão, o anel vira a moldura do botão.
 - Alvos de toque com no mínimo 44px; foco visível com contorno `signal`.
@@ -221,4 +221,6 @@ npm run build
   `inline`); corrigido com `inline-block`.
 - 2026-12-07 · Reflexo da luz nas bordas: era um círculo de 16rem centrado no canto do
   retângulo do botão (fora da pílula) e aparecia como uma luz solta ao lado do "Copiar
-  e-mail". Agora cai na curva e é uma elipse pequena deitada na borda.
+  e-mail". Agora cai na curva e é uma elipse pequena deitada na borda. Depois a luz saiu
+  dos botões (hero e "Copiar e-mail"): o brilho atrás deles não convencia. Fica nas molduras
+  e na foto.

@@ -4,7 +4,6 @@ import { useRef } from "react";
 import { profile } from "@/data/profile";
 import { ScrollTrigger, SplitText, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import ArrowIcon from "@/view/components/icons/ArrowIcon";
-import Glint from "@/view/components/stage/Glint";
 import { placeInSlot } from "@/view/components/stage/placement";
 import { stageController } from "@/view/components/stage/stageController";
 import { useStageScene } from "@/view/components/stage/useStageScene";
@@ -304,12 +303,10 @@ export default function HomePage() {
               <a href="#projetos" className="btn btn-primary">
                 Ver projetos
                 <ArrowIcon direction="down" />
-                <Glint />
               </a>
               <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
                 LinkedIn
                 <ArrowIcon />
-                <Glint />
               </a>
             </div>
           </div>
