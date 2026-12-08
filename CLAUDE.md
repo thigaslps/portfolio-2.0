@@ -108,6 +108,12 @@ docs/superpowers/        spec e plano do redesign
   da máscara da linha; o SplitText põe o texto inteiro em `aria-label`).
 - Rótulos que embaralham ao entrar: `data-scramble-in` (só texto, sem marcação dentro) +
   `useScrambleIn(ref)`; o leitor de tela lê uma cópia `sr-only` com o texto real.
+- Pilha "Do pixel ao banco": a requisição que atravessa as placas segue
+  `stations/stackRoute.ts` (caminho por placa em x/z; o fim de uma é o começo da seguinte, por
+  onde ela desce), em função só do `param`; o rastro aparece só enquanto a rolagem anda. A
+  placa acende pela posição (parada na chegada, continua acesa) e o globo fica aceso depois
+  do fim (está no ar). Com movimento reduzido a requisição não aparece, como os pacotes do
+  barramento: mesmo parada, ela andaria com a rolagem.
 - Saída de elementos com a rolagem: pela posição do próprio elemento (`trigger` nele), nunca
   pela rolagem desde o topo da página; no celular o elemento começa abaixo da dobra.
 - Nada `fixed` dentro de elemento que o GSAP move com `transform` (o header): o `fixed` fica
@@ -136,7 +142,8 @@ docs/superpowers/        spec e plano do redesign
   luz): buraco negro (hero), balão de conversa (ChegowIA), teclas que corrigem "voce"
   (spellchecker), servidor com GET/POST/PUT/DELETE (API Kanban), quadro Kanban (Task
   Manager), pilha de quatro placas (stack), galáxia com os empregos (experiência), planeta
-  com eclipse nascendo de trás da foto (sobre) e pulsar (contato). Objeto nunca fica atrás
+  com eclipse nascendo de trás da foto (sobre) e pulsar (contato). Na pilha, uma requisição
+  nasce num cartão da tela e desce pela API e pelo banco até o globo do deploy, com a rolagem. Objeto nunca fica atrás
   de texto: sem espaço livre, só o céu (atrás da foto pode).
 - Pós-processamento: bloom leve, ondas de choque no espaço, aberração cromática pela
   velocidade da rolagem, vinheta e granulação; no salto do menu, desfoque radial e estrelas
@@ -240,3 +247,5 @@ npm run build
   antes das letras chegarem (no celular, logo no começo da rolagem).
 - 2026-12-08 · Giroscópio no celular: inclinar o aparelho mexe o céu e os objetos como o
   mouse no computador. Sem permissão pedida ao abrir (no iOS, só ao tocar o céu).
+- 2026-12-08 · Requisição atravessando a pilha "Do pixel ao banco", presa à rolagem (rolar
+  para cima a traz de volta); cada placa acende quando ela chega e o globo acende no fim.

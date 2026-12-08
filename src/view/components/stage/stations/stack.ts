@@ -20,12 +20,20 @@ import {
   type StationContext,
 } from "./common";
 import { layerWeights } from "./stackFocus";
+import { arrivals, routeAt, type RoutePoint } from "./stackRoute";
 
 const WIDTH = 0.86;
 const DEPTH = 0.58;
 const THICK = 0.03;
 const TOP = THICK / 2 + 0.002;
 const LABELS = ["01  INTERFACE", "02  API", "03  DADOS", "04  DEPLOY"];
+/** Altura do globo acima da placa do deploy (a requisição termina nele). */
+const GLOBE_HEIGHT = 0.1;
+/** Pontos do rastro da requisição e a distância entre eles (em camadas da rolagem). */
+const TRAIL = 10;
+const TRAIL_STEP = 0.03;
+/** A cabeça da requisição acima de 1: maior e com o miolo branco, sobre a placa acesa. */
+const HEAD = 2.4;
 
 const v = (x: number, z: number, y = TOP) => new THREE.Vector3(x, y, z);
 const segment = (ax: number, az: number, bx: number, bz: number, y = TOP) => [ax, y, az, bx, y, bz];
@@ -180,7 +188,7 @@ export function createStack(context: StationContext): Station {
 
   // O globo do deploy gira sozinho sobre a placa de baixo.
   const globe = lines(context, globeArt(0.085), { width: 1 });
-  globe.position.set(0.22, TOP + 0.1, 0);
+  globe.position.set(0.22, TOP + GLOBE_HEIGHT, 0);
   globe.renderOrder = 20 + 4;
   layers[3].group.add(globe);
 
@@ -197,10 +205,31 @@ export function createStack(context: StationContext): Station {
   packets.points.renderOrder = 60;
   tilt.add(packets.points);
 
+  // A requisição que atravessa a pilha com a rolagem (`stackRoute.ts`), com rastro ao rolar.
+  const request = glowPoints(context, 1 + TRAIL, COLORS.signal, 16);
+  request.points.renderOrder = 61;
+  // Aparece só na vez dela: fora da forma que a matéria entre as seções amostra.
+  request.points.userData.shape = false;
+  tilt.add(request.points);
+  const globeColor = (globe.material as LineMaterial).color.clone();
+
   const busPositions: number[] = [];
   const temp = new THREE.Vector3();
+  const landing = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
   const tempColor = new THREE.Color();
-  const state = { yaw: -0.62, pitch: 0.6, enter: 0 };
+  const state = { yaw: -0.62, pitch: 0.6, enter: 0, param: -1, speed: 0 };
+
+  function onPlate(plate: number, x: number, z: number, out: THREE.Vector3) {
+    const layer = layers[plate].group;
+    return out.set(x, TOP, z).applyAxisAngle(up, layer.rotation.y).add(layer.position);
+  }
+  function placeOnStack(point: RoutePoint, out: THREE.Vector3) {
+    onPlate(point.plate, point.x, point.z, out);
+    if (point.drop > 0) out.lerp(onPlate(point.plate + 1, point.x, point.z, landing), smoothstep(0, 1, point.drop));
+    out.y += point.lift * GLOBE_HEIGHT;
+    return out;
+  }
 
   return {
     object: group,
@@ -209,6 +238,8 @@ export function createStack(context: StationContext): Station {
       const enter = context.reduced ? 1 : frame.presence;
       const explode = smoothstep(0.25, 1, enter);
       const gap = 0.05 + explode * 0.1;
+      // A placa onde a requisição chega acende (só com movimento).
+      const hits = context.reduced ? null : arrivals(frame.param);
 
       for (const [index, layer] of layers.entries()) {
         layer.weight = context.reduced ? weights[index] : damp(layer.weight, weights[index], 7, frame.delta);
@@ -225,20 +256,21 @@ export function createStack(context: StationContext): Station {
         const open = (above * 0.13 - below * 0.05) * explode;
         // Cada placa chega de baixo, uma depois da outra.
         const arrive = smoothstep(index * 0.12, index * 0.12 + 0.55, enter);
+        const hit = (hits?.[index] ?? 0) * arrive;
         layer.group.position.set(w * 0.05, (1.5 - index) * gap + open - 0.04 - (1 - arrive) * 0.5, w * 0.03);
         layer.group.rotation.y = (1 - arrive) * 0.6;
 
         const material = layer.slab.material;
         material.uniforms.uOpacity.value = arrive;
         material.uniforms.uRim.value.copy(tempColor.copy(COLORS.cool).lerp(COLORS.signal, w));
-        material.uniforms.uGlow.value = 0.35 + w * 0.75;
+        material.uniforms.uGlow.value = 0.35 + w * 0.75 + hit * 0.6;
         material.uniforms.uBody.value = 0.42 + w * 0.4;
 
         const outlineMaterial = layer.outline.material as LineMaterial;
         outlineMaterial.color.copy(tempColor.copy(COLORS.muted).multiplyScalar(0.8).lerp(COLORS.signal, w)).multiplyScalar(1 + w * 0.5);
         outlineMaterial.opacity = arrive;
         const artMaterial = layer.art.material as LineMaterial;
-        artMaterial.color.copy(tempColor.copy(COLORS.paper).multiplyScalar(0.75 + w * 0.6));
+        artMaterial.color.copy(tempColor.copy(COLORS.paper).multiplyScalar(0.75 + w * 0.6 + hit * 0.8));
         artMaterial.opacity = arrive * (0.22 + w * 0.78);
         layer.label.material.color.copy(tempColor.copy(COLORS.muted).lerp(COLORS.signal, w)).multiplyScalar(1 + w * 0.4);
         layer.label.material.opacity = arrive;
@@ -273,6 +305,28 @@ export function createStack(context: StationContext): Station {
       }
       packets.points.geometry.attributes.position.needsUpdate = true;
       packets.points.geometry.attributes.aStrength.needsUpdate = true;
+
+      // A requisição: a cabeça no ponto da rolagem e o rastro atrás dela, só enquanto rola.
+      const route = routeAt(frame.param);
+      // Pulo (a pilha voltando à tela, salto pelo menu) não é rolagem: sem rastro.
+      const jumped = state.param < 0 || Math.abs(frame.param - state.param) > 0.5;
+      if (jumped) state.speed = 0;
+      else if (frame.delta > 0) state.speed = damp(state.speed, (frame.param - state.param) / frame.delta, 6, frame.delta);
+      state.param = frame.param;
+      const shown = context.reduced ? 0 : explode;
+      const streak = smoothstep(0.04, 0.5, Math.abs(state.speed));
+      const behind = Math.sign(state.speed) || 1;
+      for (let k = 0; k <= TRAIL; k++) {
+        const point = k === 0 ? route : routeAt(frame.param - behind * k * TRAIL_STEP);
+        placeOnStack(point, temp);
+        request.positions.set([temp.x, temp.y, temp.z], k * 3);
+        const tail = k === 0 ? HEAD : (1 - k / (TRAIL + 1)) ** 2 * streak * 1.2;
+        request.strength[k] = point.fade * shown * tail;
+      }
+      request.points.geometry.attributes.position.needsUpdate = true;
+      request.points.geometry.attributes.aStrength.needsUpdate = true;
+      // No ar: o globo acende quando a requisição chega nele.
+      (globe.material as LineMaterial).color.copy(globeColor).multiplyScalar(1 + (context.reduced ? 0 : route.lift) * 0.9);
 
       // Vista isométrica que gira de leve com a rolagem e com o ponteiro.
       const yaw = -0.62 + (frame.param / layers.length) * 0.5 + frame.pointer.x * 0.16 + Math.sin(frame.time * 0.25) * 0.05;
