@@ -11,6 +11,7 @@ import { createPrints } from "./prints";
 import { slotPresence, slotTransit } from "./presence";
 import { createSky } from "./sky";
 import { createStream } from "./stream";
+import { createTilt, readTilt } from "./tilt";
 import { damp, type Station, type StationContext, type StationFrame } from "./stations/common";
 import { STATION_TINTS, createStation } from "./stations";
 import type { StageApi } from "./stageController";
@@ -150,6 +151,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   const party = { value: 0 };
   const warp = { value: 0, direction: 1 };
   const hold = { pointerId: -1, timer: 0, active: false, sceneId: "", charge: { value: 0 }, x: 0, y: 0, start: 0 };
+  // No toque, a inclinação do aparelho faz o papel do ponteiro.
+  const tilt = !reduced && window.matchMedia("(hover: none) and (pointer: coarse)").matches ? createTilt() : null;
   let time = reduced ? 2.4 : 0;
   let lastScrollY = options.getScrollY();
   let velocity = 0;
@@ -554,6 +557,51 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     lives.get(hold.sceneId)?.station?.burst?.(charge);
   }
 
+  const onOrientation = (event: DeviceOrientationEvent) => {
+    if (!tilt) return;
+    // iOS antes do 16.4 não tem `screen.orientation`: o `window.orientation` antigo dá o giro.
+    const angle = screen.orientation?.angle ?? (window as { orientation?: number }).orientation ?? 0;
+    const next = readTilt(tilt, { beta: event.beta, gamma: event.gamma, angle, time: event.timeStamp });
+    if (next) pointerTarget.set(next.x, next.y);
+  };
+  // iOS só entrega o sensor com permissão, pedida num toque: o primeiro na área de brincar
+  // (quem toca o céu está brincando com ele), nunca sozinha ao abrir a página. O fim de uma
+  // rolagem não vale como gesto (o pedido é recusado): só toque parado, e só desiste quando
+  // a pessoa responde.
+  const orientationPermission = (
+    globalThis.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined
+  )?.requestPermission;
+  const tap = { x: 0, y: 0, asking: false };
+  let disposed = false;
+  const onPermissionStart = (event: TouchEvent) => {
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+    tap.x = touch.clientX;
+    tap.y = touch.clientY;
+  };
+  const onPermissionTap = (event: TouchEvent) => {
+    const touch = event.changedTouches[0];
+    const target = event.target instanceof Element ? event.target : null;
+    if (!orientationPermission || tap.asking || !touch || Math.hypot(touch.clientX - tap.x, touch.clientY - tap.y) > 10) return;
+    if (!target?.closest(PLAY_ZONE) || target.closest(INTERACTIVE)) return;
+    tap.asking = true;
+    orientationPermission
+      .call(DeviceOrientationEvent)
+      .then((state) => {
+        stopAsking();
+        if (state === "granted" && !disposed) window.addEventListener("deviceorientation", onOrientation);
+      })
+      // Recusado sem resposta da pessoa (gesto não aceito): tenta no próximo toque.
+      .catch(() => {})
+      .finally(() => {
+        tap.asking = false;
+      });
+  };
+  function stopAsking() {
+    window.removeEventListener("touchstart", onPermissionStart);
+    window.removeEventListener("touchend", onPermissionTap);
+  }
+
   const onPointerUp = (event: PointerEvent) => endHold(event, true);
   const onPointerCancel = (event: PointerEvent) => endHold(event, false);
   const onPointerOut = (event: PointerEvent) => {
@@ -606,6 +654,12 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   window.addEventListener("pointerup", onPointerUp);
   window.addEventListener("pointercancel", onPointerCancel);
   document.addEventListener("pointerout", onPointerOut);
+  if (tilt && orientationPermission) {
+    window.addEventListener("touchstart", onPermissionStart, { passive: true });
+    window.addEventListener("touchend", onPermissionTap, { passive: true });
+  } else if (tilt) {
+    window.addEventListener("deviceorientation", onOrientation);
+  }
   document.addEventListener("visibilitychange", onVisibility);
   canvas.addEventListener("webglcontextlost", onContextLost);
   canvas.addEventListener("webglcontextrestored", onContextRestored);
@@ -641,6 +695,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerCancel);
       document.removeEventListener("pointerout", onPointerOut);
+      disposed = true;
+      stopAsking();
+      window.removeEventListener("deviceorientation", onOrientation);
       document.removeEventListener("visibilitychange", onVisibility);
       canvas.removeEventListener("webglcontextlost", onContextLost);
       canvas.removeEventListener("webglcontextrestored", onContextRestored);

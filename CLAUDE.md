@@ -58,7 +58,9 @@ docs/superpowers/        spec e plano do redesign
   objeto deve caber em -0,5…0,5. Cores cruas em sRGB (`ColorManagement` desligado) e luz
   somada com cor pré-multiplicada.
 - Os objetos 3D não reagem a hover: o ponteiro só inclina um pouco (os prints em WebGL são a
-  exceção: ondulam sob o mouse). Efeitos pontuais
+  exceção: ondulam sob o mouse). No toque, a inclinação do aparelho faz o papel do ponteiro
+  (`stage/tilt.ts`, relativa ao jeito de segurar); no iOS a permissão é pedida no primeiro
+  toque na área de brincar, nunca ao abrir a página. Efeitos pontuais
   por `stageController` (`ripple`, `burst(cenaId)`, `celebrate`, `warp(direção)` no salto
   do menu); a abertura do hero anima `stageController.intro` (0 a 1).
 - Matéria entre seções (`stream.ts`): entre dois objetos seguidos, a travessia
@@ -236,3 +238,5 @@ npm run build
 - 2026-12-08 · O nome caindo no buraco negro passou para o palco (lente, maré e desvio para
   o vermelho) e o hero fica preso 0,7 tela durante a queda: sem isso o buraco saía pelo topo
   antes das letras chegarem (no celular, logo no começo da rolagem).
+- 2026-12-08 · Giroscópio no celular: inclinar o aparelho mexe o céu e os objetos como o
+  mouse no computador. Sem permissão pedida ao abrir (no iOS, só ao tocar o céu).
