@@ -277,6 +277,14 @@ html.has-cursor * {
   }
 }
 
+/*
+ * O palco desenha o nome caindo (stage/name.ts): as letras do DOM ficam no lugar, escondidas
+ * (a brasa também, que pode ter `visibility` própria vinda do GSAP).
+ */
+[data-name-gl="on"] :is(.name-char, .name-ember) {
+  visibility: hidden !important;
+}
+
 /* Botões magnéticos: o cursor (cursor/Cursor.tsx) puxa o botão por estas variáveis. */
 html.has-cursor :is(.btn, [data-magnetic]) {
   translate: var(--mx, 0px) var(--my, 0px);

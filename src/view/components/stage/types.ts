@@ -1,3 +1,5 @@
+import type { FallLetter } from "./fall";
+
 export type ProjectShapeId = "chegowia" | "spellchecker" | "apiTask" | "taskManager";
 
 /** Os objetos 3D do palco, um por cena. */
@@ -20,4 +22,16 @@ export type Scene = {
   /** A seção inteira: é nela que segurar o clique brinca com o objeto. */
   element: HTMLElement;
   getTarget: () => SceneTarget;
+};
+
+/** O nome do hero, que o palco desenha caindo no buraco negro. */
+export type NameTarget = {
+  /** O título: recebe `data-name-gl="on"` enquanto o palco desenha as letras (o CSS esconde as do DOM). */
+  element: HTMLElement;
+  /** As letras do SplitText; a fonte de cada uma vem do CSS dela. */
+  chars: HTMLElement[];
+  /** Cada letra parada (na ordem de `chars`), em px da tela, sem as transformações. */
+  letters(): FallLetter[];
+  /** Avanço da saída do hero pela rolagem, 0 a 1. */
+  fall: number;
 };

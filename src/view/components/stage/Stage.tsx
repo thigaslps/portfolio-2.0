@@ -29,6 +29,7 @@ export default function Stage() {
         getScenes: () => stageController.scenes(),
         getPrints: () => stageController.prints(),
         getGlints: () => stageController.glints(),
+        getName: () => stageController.name(),
         intro: stageController.intro,
         crunch: stageController.crunch,
         onReady: () => {

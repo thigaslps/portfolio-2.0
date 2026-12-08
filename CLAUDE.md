@@ -77,6 +77,13 @@ docs/superpowers/        spec e plano do redesign
   cantos: a luz cai na curva, não no canto do retângulo) e move brilho e reflexo só com
   `transform`/`opacity`; o reflexo é uma elipse girada pela normal da borda. Apagada, a
   borda fica `display: none` (camada parada na página custa quadro na rolagem).
+- Nome do hero no buraco negro (`stage/name.ts`, regra da queda em `stage/fall.ts`): o hero
+  registra o nome (`stageController.registerName`) com as letras paradas e o avanço da
+  queda; o palco desenha as letras por cima do pós-processamento (como os prints), com a
+  lente de ponto do buraco, maré e desvio para o vermelho, e só depois do primeiro quadro o
+  título recebe `data-name-gl="on"` (o CSS esconde as letras do DOM, que ficam no lugar para
+  o leitor de tela). Sem WebGL, as do DOM caem pela mesma regra. O hero fica preso (`pin`) por
+  `FALL_SCREENS` enquanto o nome cai; `scrollToSection` mira o começo de uma seção presa.
 - SplitText com `tag: "span"` deixa a letra `inline`, onde transform não pega: dê
   `inline-block` pela `charsClass` (o nome do hero usa `.name-char`, com camada própria, e a
   brasa `.name-ember`, só com `autoAlpha`).
@@ -137,7 +144,9 @@ docs/superpowers/        spec e plano do redesign
   escuro e o universo renasce num clarão.
 - Os objetos iluminam o que está perto: molduras dos projetos e borda de cima da foto
   (eclipse). Botões não recebem luz. O nome do hero
-  chega em brasa e esquenta ao cair no buraco negro.
+  chega em brasa; ao rolar, o hero fica preso e o nome cai no buraco negro: espiral, maré
+  (espaguetificação), lente com anel de Einstein, desvio para o vermelho e as letras
+  congelando no horizonte.
 - Cursor próprio: ponto + anel; sobre botão, o anel vira a moldura do botão.
 - Alvos de toque com no mínimo 44px; foco visível com contorno `signal`.
 
@@ -224,3 +233,6 @@ npm run build
   e-mail". Agora cai na curva e é uma elipse pequena deitada na borda. Depois a luz saiu
   dos botões (hero e "Copiar e-mail"): o brilho atrás deles não convencia. Fica nas molduras
   e na foto.
+- 2026-12-08 · O nome caindo no buraco negro passou para o palco (lente, maré e desvio para
+  o vermelho) e o hero fica preso 0,7 tela durante a queda: sem isso o buraco saía pelo topo
+  antes das letras chegarem (no celular, logo no começo da rolagem).

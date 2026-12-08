@@ -1,4 +1,4 @@
-import type { Scene } from "./types";
+import type { NameTarget, Scene } from "./types";
 
 /** O que o palco WebGL sabe fazer. As seções só falam com ele por aqui. */
 export type StageApi = {
@@ -18,6 +18,7 @@ const rebirthListeners = new Set<() => void>();
 const scenes = new Map<string, Scene>();
 const prints = new Set<HTMLElement>();
 const glints = new Set<HTMLElement>();
+let fallingName: NameTarget | null = null;
 // Quem pediu festa e ainda não terminou (o easter egg e a cópia do e-mail podem se sobrepor).
 let partyRequests = 0;
 
@@ -90,6 +91,16 @@ export const stageController = {
   },
   glints(): HTMLElement[] {
     return Array.from(glints);
+  },
+  /** O nome do hero: o palco desenha as letras caindo no buraco negro. */
+  registerName(target: NameTarget): () => void {
+    fallingName = target;
+    return () => {
+      if (fallingName === target) fallingName = null;
+    };
+  },
+  name(): NameTarget | null {
+    return fallingName;
   },
   ripple(clientX: number, clientY: number, strength?: number) {
     api?.ripple(clientX, clientY, strength);

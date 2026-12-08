@@ -48,7 +48,9 @@ export function scrollToSection(id: string, smooth = !prefersReducedMotion()): v
 
   const smoother = ScrollSmoother.get();
   if (smoother) {
-    smoother.scrollTo(target, smooth, "top top");
+    // Seção presa (o hero enquanto o nome cai): o smoother miraria o fim do trecho preso.
+    const pinned = ScrollTrigger.getAll().find((trigger) => trigger.pin === target);
+    smoother.scrollTo(pinned ? pinned.start : target, smooth, "top top");
   } else {
     target.scrollIntoView({ block: "start" });
   }

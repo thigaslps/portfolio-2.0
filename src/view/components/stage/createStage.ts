@@ -5,6 +5,7 @@ import { placeInSlot, type Placement, type SlotRect } from "./placement";
 import { HOLD_DELAY_MS, INTERACTIVE, PLAY_ZONE } from "./interaction";
 import { createGlints } from "./glints";
 import type { PageLight } from "./light";
+import { createNameLayer } from "./name";
 import { createPost } from "./post";
 import { createPrints } from "./prints";
 import { slotPresence, slotTransit } from "./presence";
@@ -13,7 +14,7 @@ import { createStream } from "./stream";
 import { damp, type Station, type StationContext, type StationFrame } from "./stations/common";
 import { STATION_TINTS, createStation } from "./stations";
 import type { StageApi } from "./stageController";
-import type { Scene, SceneTarget, StationId } from "./types";
+import type { NameTarget, Scene, SceneTarget, StationId } from "./types";
 
 type StageOptions = {
   reducedMotion: boolean;
@@ -22,6 +23,8 @@ type StageOptions = {
   getPrints: () => HTMLElement[];
   /** Bordas que a luz dos objetos acende (`<Glint />`). */
   getGlints: () => HTMLElement[];
+  /** O nome do hero, que cai no buraco negro desenhado pelo palco. */
+  getName: () => NameTarget | null;
   /** Abertura da página (0 a 1), compartilhada com o hero. */
   intro: { value: number };
   /** Big Crunch do "Voltar ao topo" (0 a 1) e o clarão do renascimento. */
@@ -117,6 +120,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   // Prints em WebGL só com mouse: no toque a rolagem nativa anda fora do quadro do palco.
   const prints =
     !reduced && window.matchMedia("(hover: hover) and (pointer: fine)").matches ? createPrints(renderer, camera) : null;
+  // O nome caindo no buraco negro (parado, o do DOM basta).
+  const nameLayer = reduced ? null : createNameLayer(renderer, camera);
   // A luz dos objetos nas bordas da página (botões e molduras perto deles).
   const glints = createGlints();
   const lights: PageLight[] = [];
@@ -141,7 +146,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   const lives = new Map<string, Live>();
   const pointer = new THREE.Vector2();
   const pointerTarget = new THREE.Vector2();
-  const lens = { x: 0, y: 0, radius: 0, strength: 0 };
+  const lens = { x: 0, y: 0, radius: 0, strength: 0, shadow: 0 };
   const party = { value: 0 };
   const warp = { value: 0, direction: 1 };
   const hold = { pointerId: -1, timer: 0, active: false, sceneId: "", charge: { value: 0 }, x: 0, y: 0, start: 0 };
@@ -247,6 +252,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     const crunching = options.crunch.value > 0;
     const scale = crunchScale(options.crunch.value);
     lens.strength = 0;
+    lens.shadow = 0;
     lights.length = 0;
     const visibleIds: string[] = [];
     const measured: Measured[] = [];
@@ -305,6 +311,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
         lens.y = cy;
         lens.radius = station.lens.radius * size;
         lens.strength = station.lens.strength;
+        lens.shadow = (station.lens.shadow ?? 0) * size;
       }
     }
 
@@ -456,6 +463,18 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     uniforms.uBang.value = options.crunch.bang;
     uniforms.uGrain.value = reduced ? 0.02 : 0.028;
     post.render();
+    if (nameLayer) {
+      nameLayer.update(options.getName(), {
+        viewport,
+        pixelRatio: context.pixelRatio.value,
+        hole:
+          lens.strength > 0 && lens.shadow > 0
+            ? { x: lens.x, y: lens.y, shadow: lens.shadow, einstein: lens.radius, strength: lens.strength }
+            : null,
+        paused: options.crunch.value > 0,
+      });
+      nameLayer.render();
+    }
     if (prints) {
       prints.update(options.getPrints(), {
         time,
@@ -570,6 +589,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     contextLost = true;
     ready = false;
     setLooping(false);
+    nameLayer?.release();
     options.onLost();
   };
   const onContextRestored = () => {
@@ -630,6 +650,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       sky.dispose();
       post.dispose();
       prints?.dispose();
+      nameLayer?.dispose();
       stream?.dispose();
       renderer.dispose();
     },

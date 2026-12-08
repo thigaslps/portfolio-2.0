@@ -13,6 +13,8 @@ const CAMERA_DISTANCE = 24;
 /** Meia abertura da câmera virtual: o disco ocupa o lado do espaço reservado. */
 const TAN_HALF = (R_OUT * QUAD) / CAMERA_DISTANCE;
 const STEPS = [110, 76, 52];
+/** Raio da sombra em fração do espaço: o raio crítico (3√3/2) visto pela câmera virtual. */
+const SHADOW = ((1.5 * Math.sqrt(3)) / (CAMERA_DISTANCE * TAN_HALF)) * (QUAD / 2);
 
 const vertex = /* glsl */ `
   varying vec2 vUv;
@@ -273,6 +275,7 @@ export function createBlackHole(context: StationContext): Station {
       station.lens = {
         radius: 0.17 * grow * (1 + state.feed * 0.5),
         strength: frame.presence * (1 - state.zoom * 0.6) * uniforms.uHorizon.value,
+        shadow: SHADOW * grow,
       };
     },
     shape(count, rng) {

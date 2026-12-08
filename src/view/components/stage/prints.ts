@@ -101,6 +101,13 @@ type Live = {
   reveal: number;
 };
 
+/** O programa do material compilou (o three guarda o diagnóstico só quando há erro). */
+export function compiled(renderer: THREE.WebGLRenderer, material: THREE.Material): boolean {
+  const state = renderer.properties.get(material) as { currentProgram?: { diagnostics?: { runnable: boolean } } };
+  const program = state.currentProgram;
+  return program !== undefined && program.diagnostics?.runnable !== false;
+}
+
 /** Raios dos cantos em px, na ordem do CSS (cima-esq., cima-dir., baixo-dir., baixo-esq.). */
 function radiusOf(element: HTMLElement): THREE.Vector4 {
   const [tl = 0, tr = tl, br = tl, bl = tr] = (element.dataset.glRadius ?? "0").split(/\s+/).map(Number);
@@ -128,13 +135,6 @@ export function createPrints(renderer: THREE.WebGLRenderer, camera: THREE.Camera
   let disposed = false;
   // Driver que recusou o shader: os prints saem do palco e a imagem do DOM fica.
   let broken = false;
-
-  /** O programa do material compilou (o three guarda o diagnóstico só quando há erro). */
-  function compiled(material: THREE.Material) {
-    const state = renderer.properties.get(material) as { currentProgram?: { diagnostics?: { runnable: boolean } } };
-    const program = state.currentProgram;
-    return program !== undefined && program.diagnostics?.runnable !== false;
-  }
 
   function load(live: Live) {
     const img = live.element.querySelector("img");
@@ -260,7 +260,7 @@ export function createPrints(renderer: THREE.WebGLRenderer, camera: THREE.Camera
       // Só agora a imagem do DOM pode sumir: a do canvas já está na tela.
       for (const live of lives.values()) {
         if (!live.mesh?.visible || live.element.dataset.gl === "on") continue;
-        if (!compiled(live.mesh.material)) {
+        if (!compiled(renderer, live.mesh.material)) {
           broken = true;
           for (const other of lives.values()) drop(other);
           lives.clear();

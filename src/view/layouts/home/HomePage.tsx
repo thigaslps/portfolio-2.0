@@ -4,8 +4,10 @@ import { useRef } from "react";
 import { profile } from "@/data/profile";
 import { ScrollTrigger, SplitText, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import ArrowIcon from "@/view/components/icons/ArrowIcon";
+import { REST_SHADOW, fallLocal, fallPose } from "@/view/components/stage/fall";
 import { placeInSlot } from "@/view/components/stage/placement";
 import { stageController } from "@/view/components/stage/stageController";
+import type { NameTarget } from "@/view/components/stage/types";
 import { useStageScene } from "@/view/components/stage/useStageScene";
 
 /** Posição de um elemento dentro de um ancestral, sem contar transformações. */
@@ -28,6 +30,11 @@ const FORM_SECONDS = 2.1;
 const COLLAPSE_AT = 0.72;
 /** Sem palco (WebGL lento ou ausente), a abertura começa assim mesmo depois disto. */
 const READY_TIMEOUT_MS = 1400;
+/**
+ * Quanto o hero fica preso na tela (em telas de rolagem) enquanto o nome cai no buraco.
+ * Sem isso o buraco saía pelo topo antes das letras chegarem (no celular, logo no começo).
+ */
+const FALL_SCREENS = 0.7;
 
 export default function HomePage() {
   const rootRef = useRef<HTMLElement>(null);
@@ -158,7 +165,9 @@ export default function HomePage() {
       const stopRebirth = stageController.onRebirth(contextSafe ? contextSafe(replay) : replay);
 
       // Saída: ao rolar, as letras caem em espiral no buraco negro, as mais perto primeiro.
-      let origins: { x: number; y: number; delay: number }[] = [];
+      // Com o palco, quem desenha a queda é ele (com a lente e a maré do buraco); a queda
+      // pelo DOM fica para quando não há WebGL.
+      let origins: { x: number; y: number; width: number; height: number; delay: number }[] = [];
       const measure = () => {
         const base = rootRef.current?.getBoundingClientRect();
         const hole = placeInSlot(slot.getBoundingClientRect(), { width: innerWidth, height: innerHeight }, HOLE_MAX);
@@ -172,47 +181,76 @@ export default function HomePage() {
         origins = raw.map((point, index) => ({
           x: point.x - base.left,
           y: point.y - base.top,
+          width: chars[index].offsetWidth,
+          height: chars[index].offsetHeight,
           delay: (distances[index] / far) * 0.45,
         }));
       };
 
+      const falling: NameTarget = {
+        element: name,
+        chars,
+        letters: () => {
+          const base = rootRef.current?.getBoundingClientRect();
+          if (!base) return [];
+          return origins.map((origin) => ({ ...origin, x: base.left + origin.x, y: base.top + origin.y }));
+        },
+        fall: 0,
+      };
+      const stopName = stageController.registerName(falling);
+
+      // As letras do DOM: paradas no lugar enquanto o palco desenha a queda (o CSS as
+      // esconde); sem ele, caem pela mesma regra do palco (sem a lente e a maré), para a
+      // troca no meio da queda não dar salto. A abertura, enquanto toca, é dona delas.
+      const poseLetters = () => {
+        if (intro.progress() < 1) return;
+        if (name.dataset.nameGl === "on") {
+          gsap.set(chars, { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 });
+          gsap.set(embers, { autoAlpha: 0 });
+          return;
+        }
+        const base = rootRef.current?.getBoundingClientRect();
+        const hole = holeCenter();
+        if (!base || !hole) return;
+        const center = { x: hole.cx, y: hole.cy, shadow: hole.size * REST_SHADOW };
+        chars.forEach((char, index) => {
+          const origin = origins[index];
+          if (!origin) return;
+          const rest = { ...origin, x: base.left + origin.x, y: base.top + origin.y };
+          const pose = fallPose(rest, center, fallLocal(falling.fall, origin.delay), index);
+          gsap.set(embers[index], { autoAlpha: pose.heat });
+          gsap.set(char, {
+            x: pose.x - rest.x,
+            y: pose.y - rest.y,
+            scale: pose.scale,
+            rotation: (pose.spin * 180) / Math.PI,
+            opacity: pose.alpha,
+          });
+        });
+      };
+      // O palco liga e desliga a troca no quadro dele, não na rolagem: o DOM acompanha.
+      const handover = new MutationObserver(poseLetters);
+      handover.observe(name, { attributes: true, attributeFilter: ["data-name-gl"] });
+
       ScrollTrigger.create({
         trigger: rootRef.current,
         start: "top top",
-        end: () => `+=${innerHeight * 0.8}`,
+        end: () => `+=${innerHeight * FALL_SCREENS}`,
+        pin: true,
+        anticipatePin: 1,
+        // Primeiro da página: os gatilhos de baixo medem já com o espaço deste.
+        refreshPriority: 1,
         onRefresh: measure,
         onUpdate: (self) => {
+          // O smoother assenta a uma fração de px do topo: menos de meio px rolado é parado.
+          falling.fall = self.progress * (self.end - self.start) < 0.5 ? 0 : self.progress;
           if (intro.progress() < 1) {
             // Parado no topo (a abertura tocando de novo depois do Big Crunch): não atropela.
             if (self.progress === 0) return;
             intro.progress(1);
           }
-          const base = rootRef.current?.getBoundingClientRect();
-          const hole = holeCenter();
-          if (!base || !hole) return;
-          chars.forEach((char, index) => {
-            const origin = origins[index];
-            if (!origin) return;
-            const local = gsap.utils.clamp(0, 1, (self.progress - origin.delay) / 0.55);
-            const t = local * local * (3 - 2 * local);
-            const dx = hole.cx - (base.left + origin.x);
-            const dy = hole.cy - (base.top + origin.y);
-            // Espiral: o vetor até o centro gira e encolhe.
-            const angle = t * 1.6;
-            const cos = Math.cos(angle);
-            const sin = Math.sin(angle);
-            const remain = 1 - t;
-            // Esquenta enquanto cai.
-            const heat = gsap.utils.clamp(0, 1, t / 0.45);
-            gsap.set(embers[index], { autoAlpha: heat * heat * (3 - 2 * heat) });
-            gsap.set(char, {
-              x: dx - (dx * cos - dy * sin) * remain,
-              y: dy - (dx * sin + dy * cos) * remain,
-              scale: 1 - t * 0.92,
-              rotation: t * (index % 2 ? 140 : -140),
-              opacity: 1 - gsap.utils.clamp(0, 1, (t - 0.55) / 0.45),
-            });
-          });
+          // Com o palco desenhando, as do DOM já estão paradas (`handover`).
+          if (name.dataset.nameGl !== "on") poseLetters();
         },
       });
 
@@ -225,7 +263,8 @@ export default function HomePage() {
           y: -60,
           autoAlpha: 0,
           ease: "none",
-          scrollTrigger: { trigger: foot, start: "top 30%", end: "bottom top", scrub: true },
+          // Dentro do hero preso: o início conta o trecho em que ele fica parado.
+          scrollTrigger: { trigger: foot, start: "top 30%", end: "bottom top", scrub: true, pinnedContainer: rootRef.current },
         });
       }
 
@@ -233,6 +272,8 @@ export default function HomePage() {
         window.clearTimeout(fallback);
         stopWaiting();
         stopRebirth();
+        stopName();
+        handover.disconnect();
         intro.kill();
         hurryEvents.forEach((type) => window.removeEventListener(type, hurry));
         stageController.intro.value = 1;

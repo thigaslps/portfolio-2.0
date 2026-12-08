@@ -66,8 +66,11 @@ export type Station = {
   update(frame: StationFrame): void;
   /** Soltar depois de segurar, copiar o e-mail etc. */
   burst?(strength: number): void;
-  /** Lente gravitacional nas estrelas: raio em fração do tamanho e força de 0 a 1. */
-  lens?: { radius: number; strength: number };
+  /**
+   * Lente gravitacional nas estrelas (e no nome que cai): raio de Einstein em fração do
+   * tamanho, força de 0 a 1 e o raio da sombra, onde não chega luz.
+   */
+  lens?: { radius: number; strength: number; shadow?: number };
   /** Sem isto, a luz sai do centro com a cor do objeto e cresce com a presença. */
   light?: StationLight;
   /**
