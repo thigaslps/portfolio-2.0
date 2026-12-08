@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { capsuleFragment, palette } from "./glsl";
+import { capsuleFragment, palette, pointLens } from "./glsl";
 import { createRng } from "./random";
 import { STAR_Z_FAR, STAR_Z_NEAR, buildStarField, createNoiseTexture } from "./space";
 
 const f = (value: number) => value.toFixed(1);
 
 /** Quad de quatro cantos: x vai do rabo (0) à cabeça (1), y é o lado. */
-function capsuleQuad(instances: number): THREE.InstancedBufferGeometry {
+export function capsuleQuad(instances: number): THREE.InstancedBufferGeometry {
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12), 3));
   geometry.setAttribute("aCorner", new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, 1, -1, 1, 1]), 2));
@@ -16,7 +16,7 @@ function capsuleQuad(instances: number): THREE.InstancedBufferGeometry {
 }
 
 /** Monta o quad em volta do segmento p0-p1 (px da tela, y para cima). */
-const capsuleVertex = /* glsl */ `
+export const capsuleVertex = /* glsl */ `
   attribute vec2 aCorner;
   uniform vec2 uViewport;
   varying vec2 vLocal;
@@ -41,6 +41,7 @@ const capsuleVertex = /* glsl */ `
 const starVertex = /* glsl */ `
   ${palette}
   ${capsuleVertex}
+  ${pointLens}
   attribute vec3 aStar;
   attribute vec4 aRand;
   uniform float uTime;
@@ -51,8 +52,6 @@ const starVertex = /* glsl */ `
   uniform float uHalfHeight;
   uniform float uSize;
   uniform vec2 uParallax;
-  /** Buraco negro: centro (px, y para cima), raio de Einstein (px) e força. */
-  uniform vec4 uLens;
   /** Salto pelo menu: as estrelas viram riscos e acendem. */
   uniform float uWarp;
   varying float vAlpha;
@@ -74,16 +73,6 @@ const starVertex = /* glsl */ `
   vec2 toScreen(vec3 p) {
     vec4 clip = projectionMatrix * viewMatrix * vec4(p, 1.0);
     return (clip.xy / clip.w * 0.5 + 0.5) * uViewport;
-  }
-
-  /** Lente gravitacional de ponto: a imagem de fora fica sempre além do anel de Einstein. */
-  vec2 lens(vec2 p, out float gain) {
-    vec2 d = p - uLens.xy;
-    float r = max(length(d), 0.001);
-    float re = uLens.z;
-    float outer = 0.5 * (r + sqrt(r * r + 4.0 * re * re));
-    gain = 1.0 + uLens.w * clamp(re * re / (r * outer), 0.0, 2.5) * 0.8;
-    return uLens.xy + d / r * mix(r, outer, uLens.w);
   }
 
   void main() {

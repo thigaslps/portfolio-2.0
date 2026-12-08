@@ -6,3 +6,5 @@ export const PLAY_ZONE = "[data-stage-play]";
 export const INTERACTIVE = "a, button, input, textarea, select, label, summary, [role='button'], [contenteditable]";
 /** Quanto tempo o botão fica apertado até virar "segurar". */
 export const HOLD_DELAY_MS = 220;
+/** Parado este tempo (s), sem rolar nem mexer, o céu mostra as constelações. */
+export const IDLE_SECONDS = 5;

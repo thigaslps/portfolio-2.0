@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { gsap } from "@/lib/gsap";
+import { createCelestial } from "./celestial";
 import { crunchScale, unscaleRect } from "./crunch";
 import { placeInSlot, type Placement, type SlotRect } from "./placement";
-import { HOLD_DELAY_MS, INTERACTIVE, PLAY_ZONE } from "./interaction";
+import { HOLD_DELAY_MS, IDLE_SECONDS, INTERACTIVE, PLAY_ZONE } from "./interaction";
 import { createGlints } from "./glints";
 import type { PageLight } from "./light";
 import { createNameLayer } from "./name";
@@ -158,6 +159,21 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   let velocity = 0;
   let ready = false;
   let dirty = true;
+  // A última vez (tempo do palco) que a pessoa mexeu: parada, aparecem as constelações.
+  let lastInput = 0;
+  const figures = { value: 0 };
+
+  // O céu real ao fundo, atrás dos objetos.
+  const celestial = createCelestial({
+    reduced,
+    tier: quality.tier,
+    pixelRatio: context.pixelRatio,
+    font: context.fonts.mono,
+    onLoad: () => {
+      dirty = true;
+    },
+  });
+  scene.add(celestial.object);
 
   function resize() {
     viewport.width = document.documentElement.clientWidth;
@@ -174,6 +190,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     context.lineResolution.set(viewport.width, viewport.height);
     context.pixelRatio.value = pixelRatio;
     sky.resize(viewport.width, viewport.height, camera.position.z, FOV, quality.stars);
+    celestial.resize(viewport.width, viewport.height);
     dirty = true;
   }
 
@@ -183,6 +200,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     post.dispose();
     post = createPost(renderer, scene, camera, quality.samples);
     post.setBloom(quality.bloom);
+    celestial.setTier(tier);
     if (stream) {
       scene.remove(stream.object);
       stream.dispose();
@@ -443,7 +461,12 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     const rawVelocity = delta > 0 ? (scrollY - lastScrollY) / delta : 0;
     // O pulo do Big Crunch não é rolagem: sem rastro de estrela nem aberração.
     velocity = reduced || options.crunch.value > 0 ? 0 : damp(velocity, rawVelocity, 10, delta);
+    if (scrollY !== lastScrollY) lastInput = time;
     lastScrollY = scrollY;
+    // Só no topo: mais abaixo há texto corrido, e quem lê também fica parado.
+    const idle = !reduced && time - lastInput > IDLE_SECONDS && scrollY < viewport.height * 0.6;
+    // Chegam devagar e somem rápido, ao primeiro movimento.
+    figures.value = reduced ? 0 : damp(figures.value, idle ? 1 : 0, idle ? 0.9 : 6, delta);
 
     pointer.x = damp(pointer.x, pointerTarget.x, 3, delta);
     pointer.y = damp(pointer.y, pointerTarget.y, 3, delta);
@@ -454,6 +477,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     updateStations(delta);
     glints.update(options.getGlints(), lights, viewport.height);
     sky.update({ time, scrollY, velocity, parallax: pointer, lens, warp });
+    celestial.update({ time, delta, now: Date.now(), scrollY, parallax: pointer, lens, figures: figures.value });
 
     const uniforms = post.uniforms;
     uniforms.uTime.value = time;
@@ -510,6 +534,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   }
 
   const onPointerMove = (event: PointerEvent) => {
+    lastInput = time;
     if (event.pointerType !== "mouse") return;
     pointerClient.x = event.clientX;
     pointerClient.y = event.clientY;
@@ -518,6 +543,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   };
 
   const onPointerDown = (event: PointerEvent) => {
+    lastInput = time;
     if (reduced || !event.isPrimary || event.button !== 0) return;
     const target = event.target instanceof Element ? event.target : null;
     if (!target || target.closest(INTERACTIVE)) return;
@@ -562,7 +588,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     // iOS antes do 16.4 não tem `screen.orientation`: o `window.orientation` antigo dá o giro.
     const angle = screen.orientation?.angle ?? (window as { orientation?: number }).orientation ?? 0;
     const next = readTilt(tilt, { beta: event.beta, gamma: event.gamma, angle, time: event.timeStamp });
-    if (next) pointerTarget.set(next.x, next.y);
+    if (!next) return;
+    // Inclinar mexe o céu: conta como movimento (o tremor da mão parada, não).
+    if (Math.abs(next.x - pointerTarget.x) + Math.abs(next.y - pointerTarget.y) > 0.015) lastInput = time;
+    pointerTarget.set(next.x, next.y);
   };
   // iOS só entrega o sensor com permissão, pedida num toque: o primeiro na área de brincar
   // (quem toca o céu está brincando com ele), nunca sozinha ao abrir a página. O fim de uma
@@ -602,6 +631,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     window.removeEventListener("touchend", onPermissionTap);
   }
 
+  const onKey = () => {
+    lastInput = time;
+  };
   const onPointerUp = (event: PointerEvent) => endHold(event, true);
   const onPointerCancel = (event: PointerEvent) => endHold(event, false);
   const onPointerOut = (event: PointerEvent) => {
@@ -661,6 +693,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     window.addEventListener("deviceorientation", onOrientation);
   }
   document.addEventListener("visibilitychange", onVisibility);
+  window.addEventListener("keydown", onKey);
   canvas.addEventListener("webglcontextlost", onContextLost);
   canvas.addEventListener("webglcontextrestored", onContextRestored);
   setLooping(true);
@@ -699,12 +732,14 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       stopAsking();
       window.removeEventListener("deviceorientation", onOrientation);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("keydown", onKey);
       canvas.removeEventListener("webglcontextlost", onContextLost);
       canvas.removeEventListener("webglcontextrestored", onContextRestored);
       gsap.killTweensOf([party, hold.charge, warp]);
       for (const live of lives.values()) dropStation(live);
       lives.clear();
       sky.dispose();
+      celestial.dispose();
       post.dispose();
       prints?.dispose();
       nameLayer?.dispose();

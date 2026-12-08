@@ -28,3 +28,21 @@ export const capsuleFragment = /* glsl */ `
     gl_FragColor = vec4(vColor * a, a);
   }
 `;
+
+/**
+ * Lente gravitacional de ponto (o buraco negro), em px da tela com y para cima: `uLens` =
+ * centro, raio de Einstein e força. A imagem de fora fica sempre além do anel de Einstein;
+ * `gain` é o quanto ela acende.
+ */
+export const pointLens = /* glsl */ `
+  uniform vec4 uLens;
+
+  vec2 lens(vec2 p, out float gain) {
+    vec2 d = p - uLens.xy;
+    float r = max(length(d), 0.001);
+    float re = uLens.z;
+    float outer = 0.5 * (r + sqrt(r * r + 4.0 * re * re));
+    gain = 1.0 + uLens.w * clamp(re * re / (r * outer), 0.0, 2.5) * 0.8;
+    return uLens.xy + d / r * mix(r, outer, uLens.w);
+  }
+`;

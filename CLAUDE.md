@@ -32,6 +32,8 @@ src/view/components/     peças reutilizáveis (stage, cursor, smoothScroll, top
 src/view/components/stage/stations/  um objeto 3D por arquivo (buraco negro, pilha, galáxia…)
 src/view/layouts/<seção> uma pasta por seção da página
 public/projects/         prints reais em WebP
+public/sky/              sky.json: estrelas reais e constelações (gerado)
+scripts/                 build-sky.mjs (gera public/sky/sky.json do catálogo)
 docs/superpowers/        spec e plano do redesign
 ```
 
@@ -98,6 +100,13 @@ docs/superpowers/        spec e plano do redesign
 - Cursor próprio (`cursor/Cursor.tsx`) só com mouse e sem movimento reduzido; as regras de
   área de brincar e do tempo de segurar ficam em `stage/interaction.ts`, usadas pelos dois.
 - `?stage-quality=high|low` força a qualidade do palco (útil no teste headless).
+- Céu real (`stage/celestial.ts`, contas em `stage/celestialMath.ts`): as estrelas do
+  catálogo sobre o visitante agora, olhando para o zênite com o norte no alto (o leste fica
+  à esquerda); a rolagem desce a vista para o sul. O lugar vem do fuso do navegador (sem
+  pedir localização). Parada por `IDLE_SECONDS` e só no topo da página, aparecem as
+  constelações (figuras nossas em `scripts/build-sky.mjs`, nomes em português).
+  `?sky-time=<data ISO>` mostra o céu de outra hora; não fixe o relógio da página no teste
+  (o GSAP para).
 - Shader: nunca `pow` de base que pode ficar negativa (com antisserrilhado a UV da borda sai
   um pouco da faixa): use `max(x, 0.0)` ou `x * x`. NaN vira preto na entrada do bloom
   (`safeColor` em `post.ts`), mas a origem deve ser corrigida.
@@ -136,8 +145,10 @@ docs/superpowers/        spec e plano do redesign
 - Movimento: ease da marca `brand` (0.16, 1, 0.3, 1); animar só `transform` e `opacity`
   no DOM; com `prefers-reduced-motion` tudo fica no estado final, sem smoother, e os
   objetos 3D aparecem parados (o palco só redesenha quando a rolagem muda).
-- Céu: estrelas em cápsula que esticam com a velocidade da rolagem, lente gravitacional
-  do buraco negro, estrelas cadentes raras e luzes difusas bem fracas nas bordas.
+- Céu: estrelas em cápsula que esticam com a velocidade da rolagem (as de perto), o céu
+  real ao fundo (as estrelas do catálogo, com a cor pela temperatura), lente gravitacional
+  do buraco negro nas duas, estrelas cadentes raras e luzes difusas bem fracas nas bordas.
+  Parado no topo, aparecem as constelações em traço fino com o nome.
 - Um objeto 3D por seção, nítido (vidro escuro com borda acesa, linhas finas, pontos de
   luz): buraco negro (hero), balão de conversa (ChegowIA), teclas que corrigem "voce"
   (spellchecker), servidor com GET/POST/PUT/DELETE (API Kanban), quadro Kanban (Task
@@ -170,6 +181,8 @@ curadoria; repositório fora da lista não aparece.
 
 - API do GitHub: `GET /users/thigaslps/repos`, no servidor, revalidação de 1 h.
   `GITHUB_API_KEY` opcional (só aumenta o limite de requisições), em `.env.local`.
+- Catálogo de estrelas: Yale Bright Star Catalogue, 5ª edição revisada (domínio público),
+  baixado à mão e convertido por `scripts/build-sky.mjs`; nada é buscado fora em produção.
 
 ## Comandos
 
@@ -178,6 +191,7 @@ npm run dev     # http://localhost:3000
 npm run lint
 npm test
 npm run build
+node scripts/build-sky.mjs caminho/para/bsc5.dat   # regera public/sky/sky.json
 ```
 
 ## Decisões
@@ -249,3 +263,6 @@ npm run build
   mouse no computador. Sem permissão pedida ao abrir (no iOS, só ao tocar o céu).
 - 2026-12-08 · Requisição atravessando a pilha "Do pixel ao banco", presa à rolagem (rolar
   para cima a traz de volta); cada placa acende quando ela chega e o globo acende no fim.
+- 2026-12-08 · Céu real ao fundo: as estrelas do catálogo sobre o visitante, na hora de
+  agora, e as constelações com a pessoa parada no topo. Mais abaixo não: quem lê também
+  fica parado, e no celular as linhas cruzavam o texto.
