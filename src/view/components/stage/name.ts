@@ -268,13 +268,9 @@ export function createNameLayer(renderer: THREE.WebGLRenderer, camera: THREE.Cam
         setFlag(false);
         return;
       }
-      if (frame.paused) {
-        hideAll();
-        return;
-      }
-      if (!frame.hole) {
-        // Sem buraco não há o que desenhar. Já engolidas, o DOM continua escondido; senão,
-        // a queda do DOM assume (o nome não pode sumir no meio).
+      if (frame.paused || !frame.hole) {
+        // Pausado (Big Crunch) ou sem buraco, não há o que desenhar. Já engolidas, o DOM
+        // continua escondido; senão, a queda do DOM assume (o nome não pode sumir no meio).
         hideAll();
         if (!resting.every((rest) => fallLocal(target.fall, rest.delay) >= 1)) setFlag(false);
         return;
