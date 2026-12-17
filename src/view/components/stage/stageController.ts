@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "@/lib/gsap";
 import type { NameTarget, Scene } from "./types";
 
 /** O que o palco WebGL sabe fazer. As seções só falam com ele por aqui. */
@@ -11,16 +12,42 @@ export type StageApi = {
   party(on: boolean): void;
 };
 
+/** O que acabou de acontecer no palco (quem escuta é o som, quando ligado). */
+export type StageEffect =
+  | { type: "ripple"; strength: number }
+  /** Segurar virou buraco negro: carregando. */
+  | { type: "charge" }
+  /** Soltou o buraco negro, ou a supernova do contato. */
+  | { type: "release"; strength: number }
+  | { type: "cancel" }
+  | { type: "warp"; direction: number }
+  /** A festa começou (só quando começa: o palco recriado no meio dela não repete). */
+  | { type: "party" }
+  /** Big Crunch: tudo começa a cair num ponto, por `seconds`. */
+  | { type: "crunch"; seconds: number }
+  /** Big Crunch: o universo renasce. */
+  | { type: "bang" };
+
 let api: StageApi | null = null;
 let ready = false;
 const readyListeners = new Set<() => void>();
 const rebirthListeners = new Set<() => void>();
+const effectListeners = new Set<(effect: StageEffect) => void>();
 const scenes = new Map<string, Scene>();
 const prints = new Set<HTMLElement>();
 const glints = new Set<HTMLElement>();
 let fallingName: NameTarget | null = null;
 // Quem pediu festa e ainda não terminou (o easter egg e a cópia do e-mail podem se sobrepor).
 let partyRequests = 0;
+// A festa em curso já tocou o som dela (o palco recriado no meio não repete).
+let partyHeard = false;
+
+/** Som da festa, uma vez por festa e só quando ela acontece no palco. */
+function announceParty() {
+  if (partyHeard || prefersReducedMotion()) return;
+  partyHeard = true;
+  stageController.emit({ type: "party" });
+}
 
 /**
  * Ponte entre as seções e o palco. As seções registram cenas (qual objeto e
@@ -45,6 +72,20 @@ export const stageController = {
   },
   rebirth() {
     for (const listener of rebirthListeners) listener();
+  },
+  onEffect(listener: (effect: StageEffect) => void): () => void {
+    effectListeners.add(listener);
+    return () => effectListeners.delete(listener);
+  },
+  emit(effect: StageEffect) {
+    // Quem escuta (o som) não pode interromper o efeito que o palco está fazendo.
+    for (const listener of effectListeners) {
+      try {
+        listener(effect);
+      } catch (error) {
+        console.warn("[stage] erro em quem escuta os efeitos", error);
+      }
+    }
   },
   /** Chama `callback` quando o palco desenhar o primeiro quadro (ou já, se desenhou). */
   whenReady(callback: () => void): () => void {
@@ -114,15 +155,23 @@ export const stageController = {
   /** Liga o modo festa por `ms` milissegundos, somando com outros pedidos em curso. */
   celebrate(ms: number) {
     partyRequests += 1;
-    if (partyRequests === 1) api?.party(true);
+    if (partyRequests === 1 && api) {
+      api.party(true);
+      announceParty();
+    }
     window.setTimeout(() => {
       partyRequests = Math.max(0, partyRequests - 1);
-      if (partyRequests === 0) api?.party(false);
+      if (partyRequests > 0) return;
+      api?.party(false);
+      partyHeard = false;
     }, ms);
   },
   attach(next: StageApi) {
     api = next;
-    if (partyRequests > 0) next.party(true);
+    if (partyRequests === 0) return;
+    next.party(true);
+    // A festa pedida antes de o palco chegar toca agora.
+    announceParty();
   },
   detach(previous: StageApi) {
     if (api === previous) api = null;

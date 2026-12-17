@@ -51,10 +51,11 @@ export default function Contact() {
     window.clearTimeout(resetTimer.current);
     resetTimer.current = window.setTimeout(() => setCopied(false), 2400);
 
-    // Comemoração: o pulsar vira supernova e o espaço ondula a partir do botão.
+    // Comemoração: o pulsar vira supernova e o espaço ondula a partir do botão (a supernova
+    // antes, para o som do estrondo cobrir o da onda).
+    stageController.burst("contato", 1);
     const box = copyRef.current?.getBoundingClientRect();
     if (box) stageController.ripple(box.left + box.width / 2, box.top + box.height / 2, 1.6);
-    stageController.burst("contato", 1);
   };
 
   return (

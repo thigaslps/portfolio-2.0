@@ -28,7 +28,7 @@ src/app/                 layout, página, globals.scss, imagens OG
 src/data/                projects.ts (curadoria e ordem), profile.ts (contatos, nav)
 src/lib/                 gsap.ts (plugins e helpers), github.ts, mergeProjects.ts (+ teste)
 src/types/               tipos de projeto e da API do GitHub
-src/view/components/     peças reutilizáveis (stage, cursor, smoothScroll, topBar, appFrame…)
+src/view/components/     peças reutilizáveis (stage, sound, cursor, smoothScroll, topBar, appFrame…)
 src/view/components/stage/stations/  um objeto 3D por arquivo (buraco negro, pilha, galáxia…)
 src/view/layouts/<seção> uma pasta por seção da página
 public/projects/         prints reais em WebP
@@ -107,6 +107,18 @@ docs/superpowers/        spec e plano do redesign
   constelações (figuras nossas em `scripts/build-sky.mjs`, nomes em português).
   `?sky-time=<data ISO>` mostra o céu de outra hora; não fixe o relógio da página no teste
   (o GSAP para).
+- Som (`components/sound/`): sintetizado em WebAudio, sem arquivos nem biblioteca,
+  desligado a cada visita; o `AudioContext` nasce no clique que liga (`soundStore`, um estado
+  só para os dois botões: header do `md` para cima, menu no celular, onde o header não tem
+  espaço). O palco avisa o que aconteceu por `stageController.emit`/`onEffect`
+  (`StageEffect`) e `soundEngine.play` escolhe o som; efeito novo com som: emita no palco e
+  trate lá. Quem dispara estrondo e onda juntos emite o estrondo antes (ele cobre o baque
+  da onda). Aba escondida suspende o áudio; com movimento reduzido os efeitos do palco não
+  acontecem e não soam (o fundo e a melodia da rolagem continuam: não dependem de movimento
+  na tela). Toda nota sai da pentatônica de ré maior (`sound/scale.ts`, `note(passo)`),
+  nunca de uma frequência solta: assim tudo pode tocar junto sem desafinar. Som não tem
+  teste de gosto: renderize offline (`OfflineAudioContext`) e ouça antes de entregar; ganho
+  de voz que entra atrasada começa em 0 (o padrão do WebAudio é 1).
 - Shader: nunca `pow` de base que pode ficar negativa (com antisserrilhado a UV da borda sai
   um pouco da faixa): use `max(x, 0.0)` ou `x * x`. NaN vira preto na entrada do bloom
   (`safeColor` em `post.ts`), mas a origem deve ser corrigida.
@@ -168,6 +180,13 @@ docs/superpowers/        spec e plano do redesign
   (espaguetificação), lente com anel de Einstein, desvio para o vermelho e as letras
   congelando no horizonte.
 - Cursor próprio: ponto + anel; sobre botão, o anel vira a moldura do botão.
+- Som (opcional): acordes de fundo que trocam devagar (ré com nona, si menor, lá com nona)
+  e estrelas que tocam notas soltas; na rolagem, uma melodia corre pela escala no sentido
+  dela (quanto mais rápida, mais notas), com um brilho e um ar agudo. Clique = uma nota;
+  segurar = acorde suspenso que cresce com um arpejo subindo, e soltar resolve no ré maior
+  com um grave redondo; o Big Crunch engole o fundo e renasce num acorde inteiro. Reverberação
+  longa e eco de um lado ao outro. Botão só com ícone no header; no menu do celular, por
+  extenso.
 - Alvos de toque com no mínimo 44px; foco visível com contorno `signal`.
 
 ## Modelo de dados
@@ -266,3 +285,7 @@ node scripts/build-sky.mjs caminho/para/bsc5.dat   # regera public/sky/sky.json
 - 2026-12-08 · Céu real ao fundo: as estrelas do catálogo sobre o visitante, na hora de
   agora, e as constelações com a pessoa parada no topo. Mais abaixo não: quem lê também
   fica parado, e no celular as linhas cruzavam o texto.
+- 2026-12-08 · Som opcional, desligado por padrão: recrutador costuma abrir com o som do
+  computador ligado, e som que toca sozinho espanta. Sintetizado (sem arquivos para baixar).
+  A primeira versão (ruído filtrado na rolagem, serra subindo ao segurar) era desagradável e
+  opaca: refeita com notas de uma escala só, timbre macio e espaço (reverberação e eco).

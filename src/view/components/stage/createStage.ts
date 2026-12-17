@@ -15,7 +15,7 @@ import { createStream } from "./stream";
 import { createTilt, readTilt } from "./tilt";
 import { damp, type Station, type StationContext, type StationFrame } from "./stations/common";
 import { STATION_TINTS, createStation } from "./stations";
-import type { StageApi } from "./stageController";
+import type { StageApi, StageEffect } from "./stageController";
 import type { NameTarget, Scene, SceneTarget, StationId } from "./types";
 
 type StageOptions = {
@@ -34,6 +34,8 @@ type StageOptions = {
   onReady: () => void;
   /** O canvas parou de desenhar (contexto WebGL perdido). */
   onLost: () => void;
+  /** Um efeito aconteceu (o som acompanha). */
+  onEffect: (effect: StageEffect) => void;
 };
 
 export type Stage = StageApi & { dispose(): void };
@@ -527,6 +529,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   function ripple(clientX: number, clientY: number, strength = 1) {
     if (reduced) return;
     post.ripple(clientX / viewport.width, 1 - clientY / viewport.height, time, strength);
+    options.onEffect({ type: "ripple", strength });
   }
 
   function sceneIdAt(target: Element | null): string {
@@ -542,22 +545,33 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     pointerTarget.set((event.clientX / viewport.width) * 2 - 1, 1 - (event.clientY / viewport.height) * 2);
   };
 
+  /** Uma carga que ficou presa (o soltar se perdeu fora da janela) volta ao zero, em silêncio. */
+  function dropHold() {
+    if (!hold.active) return;
+    hold.active = false;
+    gsap.to(hold.charge, { value: 0, duration: 0.5, ease: "power2.out", overwrite: true });
+    options.onEffect({ type: "cancel" });
+  }
+
   const onPointerDown = (event: PointerEvent) => {
     lastInput = time;
-    if (reduced || !event.isPrimary || event.button !== 0) return;
+    if (!event.isPrimary || event.button !== 0) return;
+    // Só o ponteiro principal: um segundo dedo na tela não desfaz a carga do primeiro.
+    dropHold();
+    if (reduced) return;
     const target = event.target instanceof Element ? event.target : null;
     if (!target || target.closest(INTERACTIVE)) return;
     hold.pointerId = event.pointerId;
     hold.x = event.clientX;
     hold.y = event.clientY;
     hold.start = performance.now();
-    hold.active = false;
     window.clearTimeout(hold.timer);
     if (!target.closest(PLAY_ZONE)) return;
     if (event.pointerType === "mouse") event.preventDefault();
     hold.sceneId = sceneIdAt(target);
     hold.timer = window.setTimeout(() => {
       hold.active = true;
+      options.onEffect({ type: "charge" });
       navigator.vibrate?.(12);
       gsap.to(hold.charge, { value: 1, duration: 1.8, ease: "power2.in", overwrite: true });
     }, HOLD_DELAY_MS);
@@ -577,8 +591,13 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     hold.active = false;
     const charge = hold.charge.value;
     gsap.to(hold.charge, { value: 0, duration: 0.5, ease: "power2.out", overwrite: true });
-    if (!release) return;
+    if (!release) {
+      options.onEffect({ type: "cancel" });
+      return;
+    }
     navigator.vibrate?.([18, 40, 26]);
+    // Antes da onda: o estrondo cobre o baque dela.
+    options.onEffect({ type: "release", strength: charge });
     ripple(event.clientX, event.clientY, 0.8 + charge * 1.4);
     lives.get(hold.sceneId)?.station?.burst?.(charge);
   }
@@ -701,12 +720,15 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   return {
     ripple,
     burst(sceneId: string, strength = 1) {
-      if (reduced) return;
-      lives.get(sceneId)?.station?.burst?.(strength);
+      const station = lives.get(sceneId)?.station;
+      if (reduced || !station?.burst) return;
+      station.burst(strength);
+      options.onEffect({ type: "release", strength });
     },
     warp(direction: number) {
       if (reduced) return;
       warp.direction = Math.sign(direction) || 1;
+      options.onEffect({ type: "warp", direction: warp.direction });
       // Acelera rápido e freia devagar, no tempo que o smoother leva para chegar.
       gsap.killTweensOf(warp);
       gsap
@@ -722,6 +744,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       setLooping(false);
       window.clearTimeout(resizeTimer);
       window.clearTimeout(hold.timer);
+      dropHold();
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);

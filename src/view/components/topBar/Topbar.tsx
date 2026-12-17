@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faGithub, faLinkedinIn } from "@fortawesome/free-brands-svg-icons";
 import { navLinks, profile } from "@/data/profile";
 import { ScrollSmoother, ScrollTrigger, gsap, useGSAP } from "@/lib/gsap";
+import SoundToggle from "@/view/components/sound/SoundToggle";
 
 export default function Topbar() {
   const headerRef = useRef<HTMLElement>(null);
@@ -79,6 +80,8 @@ export default function Topbar() {
           </ul>
 
           <div className="flex items-center gap-1">
+            {/* No celular não cabe no header: fica no menu. */}
+            <SoundToggle className="hidden md:inline-flex" />
             <a
               href={profile.github}
               target="_blank"
@@ -133,27 +136,37 @@ export default function Topbar() {
           open ? "visible opacity-100" : "invisible opacity-0"
         }`}
       >
-        <ul className="wrap flex h-full flex-col justify-center gap-2 pb-16">
-          {navLinks.map((link, index) => (
-            <li
-              key={link.id}
-              className={`transition-[transform,opacity] duration-500 ease-brand ${
-                open ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-              }`}
-              style={{ transitionDelay: open ? `${80 + index * 50}ms` : "0ms" }}
-            >
-              <a
-                ref={index === 0 ? firstMenuLinkRef : undefined}
-                href={`#${link.id}`}
-                onClick={() => setOpen(false)}
-                className="flex min-h-14 items-baseline gap-4 text-5xl font-medium tracking-tight"
+        <div className="wrap flex h-full flex-col justify-center pb-16">
+          <ul className="flex flex-col gap-2">
+            {navLinks.map((link, index) => (
+              <li
+                key={link.id}
+                className={`transition-[transform,opacity] duration-500 ease-brand ${
+                  open ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
+                }`}
+                style={{ transitionDelay: open ? `${80 + index * 50}ms` : "0ms" }}
               >
-                <span className="font-mono text-xs text-muted">{String(index + 1).padStart(2, "0")}</span>
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
+                <a
+                  ref={index === 0 ? firstMenuLinkRef : undefined}
+                  href={`#${link.id}`}
+                  onClick={() => setOpen(false)}
+                  className="flex min-h-14 items-baseline gap-4 text-5xl font-medium tracking-tight"
+                >
+                  <span className="font-mono text-xs text-muted">{String(index + 1).padStart(2, "0")}</span>
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div
+            className={`mt-10 transition-[transform,opacity] duration-500 ease-brand ${
+              open ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
+            }`}
+            style={{ transitionDelay: open ? `${80 + navLinks.length * 50}ms` : "0ms" }}
+          >
+            <SoundToggle labeled />
+          </div>
+        </div>
       </div>
     </>
   );

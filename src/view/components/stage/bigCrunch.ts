@@ -67,6 +67,7 @@ export function bigCrunch(): void {
   setInert(true);
   ScrollTrigger.addEventListener("refresh", onRefresh);
   gsap.set(wrapper, { transformOrigin: viewportCenter(wrapper) });
+  stageController.emit({ type: "crunch", seconds: CRUNCH_SECONDS });
   gsap
     .timeline({ onComplete: finish, onInterrupt: finish })
     .to(crunch, { value: 1, duration: CRUNCH_SECONDS, ease: "power3.in", onUpdate: apply })
@@ -81,6 +82,7 @@ export function bigCrunch(): void {
         gsap.set(wrapper, { transformOrigin: viewportCenter(wrapper), scale: crunchScale(crunch.value) });
         crunch.bang = 1;
         rising = true;
+        stageController.emit({ type: "bang" });
         stageController.ripple(window.innerWidth / 2, window.innerHeight / 2, 1.8);
         stageController.rebirth();
       },

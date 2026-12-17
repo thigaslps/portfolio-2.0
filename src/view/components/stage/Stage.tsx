@@ -40,6 +40,7 @@ export default function Stage() {
           delete root.dataset.stage;
           stageController.markLost();
         },
+        onEffect: (effect) => stageController.emit(effect),
       });
 
       if (stage) stageController.attach(stage);
