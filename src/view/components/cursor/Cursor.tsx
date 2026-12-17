@@ -62,8 +62,10 @@ export default function Cursor() {
 
       const dotX = gsap.quickTo(dot, "x", { duration: 0.08, ease: "power3.out" });
       const dotY = gsap.quickTo(dot, "y", { duration: 0.08, ease: "power3.out" });
-      const ringX = gsap.quickTo(ring, "x", { duration: 0.5, ease: "power3.out" });
-      const ringY = gsap.quickTo(ring, "y", { duration: 0.5, ease: "power3.out" });
+      // O anel vem só um pouco atrás: com 0,5 s ele ficava até 100 px longe do ponto e parecia
+      // não acompanhar.
+      const ringX = gsap.quickTo(ring, "x", { duration: 0.16, ease: "power3.out" });
+      const ringY = gsap.quickTo(ring, "y", { duration: 0.16, ease: "power3.out" });
       const frameX = gsap.quickTo(frame, "x", { duration: 0.22, ease: "power3.out" });
       const frameY = gsap.quickTo(frame, "y", { duration: 0.22, ease: "power3.out" });
 
