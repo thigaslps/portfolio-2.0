@@ -2,13 +2,13 @@ import type * as THREE from "three";
 import type { StationId } from "../types";
 import { createApiGraph } from "./apiGraph";
 import { createBlackHole } from "./blackHole";
+import { createCard } from "./card";
 import { createChatBubble } from "./chatBubble";
 import { COLORS, type Station, type StationContext } from "./common";
 import { createGalaxy } from "./galaxy";
 import { createKanban } from "./kanban";
 import { createKeycaps } from "./keycaps";
 import { createPlanet } from "./planet";
-import { createPulsar } from "./pulsar";
 import { createStack } from "./stack";
 
 const factories: Record<StationId, (context: StationContext) => Station> = {
@@ -16,7 +16,7 @@ const factories: Record<StationId, (context: StationContext) => Station> = {
   stack: createStack,
   galaxy: createGalaxy,
   planet: createPlanet,
-  pulsar: createPulsar,
+  card: createCard,
   chegowia: createChatBubble,
   spellchecker: createKeycaps,
   apiTask: createApiGraph,
@@ -33,7 +33,7 @@ export const STATION_TINTS: Record<StationId, THREE.Color> = {
   stack: COLORS.signal,
   galaxy: COLORS.amber,
   planet: COLORS.amber,
-  pulsar: COLORS.cool,
+  card: COLORS.cool,
 };
 
 /** Cria o objeto 3D de uma cena. */

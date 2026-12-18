@@ -25,7 +25,7 @@ export default function Contact() {
   const resetTimer = useRef(0);
   useSplitReveal(rootRef);
   useScrambleIn(rootRef);
-  useStageScene("contato", rootRef, () => ({ station: "pulsar", slot: slotRef.current, maxFrac: 0.7 }));
+  useStageScene("contato", rootRef, () => ({ station: "card", slot: slotRef.current, maxFrac: 0.7 }));
 
   useGSAP(
     () => {
@@ -51,8 +51,8 @@ export default function Contact() {
     window.clearTimeout(resetTimer.current);
     resetTimer.current = window.setTimeout(() => setCopied(false), 2400);
 
-    // Comemoração: o pulsar vira supernova e o espaço ondula a partir do botão (a supernova
-    // antes, para o som do estrondo cobrir o da onda).
+    // Comemoração: o cartão vira, o pulsar atrás dele vira supernova e o espaço ondula a partir
+    // do botão (a supernova antes, para o som do estrondo cobrir o da onda).
     stageController.burst("contato", 1);
     const box = copyRef.current?.getBoundingClientRect();
     if (box) stageController.ripple(box.left + box.width / 2, box.top + box.height / 2, 1.6);
@@ -120,7 +120,7 @@ export default function Contact() {
             ))}
           </ul>
         </div>
-        <div ref={slotRef} aria-hidden="true" className="order-first mb-6 h-[min(14rem,58svh)] sm:h-[min(20rem,58svh)] lg:order-none lg:col-span-5 lg:mb-0 lg:h-auto" />
+        <div ref={slotRef} aria-hidden="true" className="order-first mb-6 h-[min(17rem,58svh)] sm:h-[min(20rem,58svh)] lg:order-none lg:col-span-5 lg:mb-0 lg:h-auto" />
       </div>
     </section>
   );

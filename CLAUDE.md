@@ -156,6 +156,12 @@ docs/superpowers/        spec e plano do redesign
   à imagem reduzida (mip); pelo brilho, elas sumiam. Ela é a única peça do palco que escreve
   profundidade: o que deve sumir atrás dela liga `depthTest` (a requisição e o arco); o resto
   não testa.
+- Cartão do contato (`stations/card.ts`, desenho das faces em `cardFace.ts`): as faces são
+  um canvas com um canal por papel (R = texto claro, G = texto apagado, B = força da folha
+  holográfica); o shader pinta a folha pela direção do olho no plano do cartão, então ela
+  muda com a inclinação (mouse ou giroscópio). O texto vem de `profile` e do endereço da
+  página. O pulsar é desenhado antes (atrás) e espia pelo canto; copiar o e-mail (`burst`)
+  vira o cartão para o verso, segura e volta, com a supernova por trás.
 - Saída de elementos com a rolagem: pela posição do próprio elemento (`trigger` nele), nunca
   pela rolagem desde o topo da página; no celular o elemento começa abaixo da dobra.
 - Nada `fixed` dentro de elemento que o GSAP move com `transform` (o header): o `fixed` fica
@@ -186,7 +192,8 @@ docs/superpowers/        spec e plano do redesign
   luz): buraco negro (hero), balão de conversa (ChegowIA), teclas que corrigem "voce"
   (spellchecker), servidor com GET/POST/PUT/DELETE (API Kanban), quadro Kanban (Task
   Manager), pilha de quatro placas (stack), galáxia com os empregos (experiência), planeta
-  com eclipse nascendo de trás da foto (sobre) e pulsar (contato). Na pilha, uma requisição
+  com eclipse nascendo de trás da foto (sobre) e cartão de vidro com o pulsar atrás
+  (contato). Na pilha, uma requisição
   nasce num cartão da tela e desce pela API e pelo banco até a Terra do deploy, com a rolagem.
   A Terra é a de noite, com as luzes das cidades: cresce na vez do deploy, vira para a
   cidade de quem visita e recebe a resposta num arco de luz. O painel do deploy diz quanto
@@ -329,3 +336,8 @@ magick BlackMarble20161km.jpg -resize 1024x512 -quality 82 -define webp:method=6
   quem visita e recebe a resposta. O arco vem de trás do horizonte, não de um servidor no
   mapa: a página sai da borda da rede mais perto de quem visita, e apontar uma cidade para o
   servidor seria inventar. O tempo no painel é o do navegador (até o último byte do HTML).
+- 2026-12-18 · Cartão holográfico no contato: na frente, com o nome, a função e os contatos, e o
+  pulsar atrás dele, espiando pelo canto (a luz passa pelas bordas). O pulsar e a supernova
+  ficam: trocar um pelo outro perderia a comemoração ao copiar o e-mail, que agora também vira
+  o cartão. O guilhoché é de elipses uma dentro da outra: com um miolo sem linhas, parecia um
+  buraco no cartão. No celular o espaço dele ficou um pouco mais alto (o cartão é largo).
