@@ -4,12 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { ScrollTrigger, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
 import { useStageScene, visibleSlot } from "@/view/components/stage/useStageScene";
+import ArrivalTime from "./ArrivalTime";
 
 type Layer = {
   label: string;
   title: string;
   text: string;
   stack: string[];
+  /** Mostra quanto esta página levou para chegar (medido no navegador). */
+  arrival?: boolean;
 };
 
 const LAYERS: Layer[] = [
@@ -36,6 +39,7 @@ const LAYERS: Layer[] = [
     title: "Do container local até o ar",
     text: "Ambiente local em Docker, deploy na Vercel e no Render, e cuidado com performance e SEO técnico depois do lançamento.",
     stack: ["Docker", "Vercel", "Render", "Git"],
+    arrival: true,
   },
 ];
 
@@ -205,6 +209,7 @@ export default function FullStack() {
                       </li>
                     ))}
                   </ul>
+                  {layer.arrival && <ArrivalTime />}
                 </article>
               ))}
             </div>

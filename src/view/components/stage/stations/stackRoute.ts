@@ -43,6 +43,15 @@ const WALK_END = 0.85;
 /** Até onde, na vez da placa seguinte, a descida vai. */
 const LAND = 0.15;
 const DROP = 1 - WALK_END + LAND;
+/**
+ * No deploy a caminhada acaba antes: depois vêm a subida até a Terra, que vira para a cidade
+ * de quem visita enquanto a requisição anda, e a resposta indo até lá.
+ */
+const DEPLOY_WALK_END = 0.6;
+const FOCUS_START = 0.35;
+const LIFT_END = 0.72;
+const REPLY_START = 0.74;
+const REPLY_END = 0.97;
 
 export type RoutePoint = {
   /** A placa de onde o pacote sai (ou onde anda). */
@@ -95,10 +104,27 @@ export function routeAt(param: number): RoutePoint {
     const [x, z] = ROUTES[plate][ROUTES[plate].length - 1];
     return { plate, drop: (u - WALK_END) / DROP, x, z, lift: 0, fade: 1 };
   }
-  const [x, z] = along(ROUTES[plate], smoothstep(WALK_START, WALK_END, u));
-  const lift = plate === last ? smoothstep(WALK_END, 0.97, u) : 0;
-  const fade = plate === 0 ? smoothstep(0.02, WALK_START, u) : plate === last ? 1 - smoothstep(0.9, 0.985, u) : 1;
+  const [x, z] = along(ROUTES[plate], smoothstep(WALK_START, plate === last ? DEPLOY_WALK_END : WALK_END, u));
+  const lift = plate === last ? smoothstep(DEPLOY_WALK_END, LIFT_END, u) : 0;
+  const fade =
+    plate === 0
+      ? smoothstep(0.02, WALK_START, u)
+      : plate === last
+        ? 1 - smoothstep(LIFT_END - 0.05, REPLY_START, u)
+        : 1;
   return { plate, drop: 0, x, z, lift, fade };
+}
+
+/** 0 a 1: a Terra vira para mostrar a cidade de quem visita, enquanto a requisição anda no deploy. */
+export function globeFocus(param: number): number {
+  const deploy = ROUTES.length - 1;
+  return smoothstep(deploy + FOCUS_START, deploy + DEPLOY_WALK_END, param);
+}
+
+/** 0 a 1: a resposta indo pelo arco até a cidade, depois que a requisição some na Terra. */
+export function replyAt(param: number): number {
+  const deploy = ROUTES.length - 1;
+  return smoothstep(deploy + REPLY_START, deploy + REPLY_END, param);
 }
 
 /**

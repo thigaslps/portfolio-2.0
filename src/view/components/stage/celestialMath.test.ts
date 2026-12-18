@@ -19,6 +19,9 @@ test("o lugar vem do fuso: cidade conhecida ou longitude pelo deslocamento", () 
   assert.deepEqual(placeFromTimeZone(undefined, -60), { lat: 0, lon: 15 });
   // Cidade fora da lista: a latitude típica da região.
   assert.deepEqual(placeFromTimeZone("Europe/Vienna", -60), { lat: 48, lon: 15 });
+  // O V8 devolve o nome antigo de alguns fusos; os dois nomes acham a mesma cidade.
+  assert.deepEqual(placeFromTimeZone("America/Buenos_Aires", 180), { lat: -34.6, lon: -58.38 });
+  assert.deepEqual(placeFromTimeZone("Asia/Calcutta", -330), { lat: 22.57, lon: 88.36 });
 });
 
 test("a estrela que passa no meridiano com declinação igual à latitude está no centro (zênite)", () => {

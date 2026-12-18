@@ -2,10 +2,10 @@ import * as THREE from "three";
 import { palette, pointLens } from "./glsl";
 import {
   equatorial,
-  placeFromTimeZone,
   siderealTime,
   skyBasis,
   toView,
+  visitorPlace,
   zenithInView,
   type Basis,
   type Vec3,
@@ -219,11 +219,7 @@ export function createCelestial({
 }): Celestial {
   const group = new THREE.Group();
   const viewport = new THREE.Vector2(1, 1);
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  // O deslocamento padrão, sem o horário de verão (o maior dos dois do ano).
-  const year = new Date().getFullYear();
-  const standard = Math.max(new Date(year, 0, 1).getTimezoneOffset(), new Date(year, 6, 1).getTimezoneOffset());
-  const where = placeFromTimeZone(zone, standard);
+  const where = visitorPlace();
   // `?sky-time=2026-06-15T22:00-03:00` mostra o céu de outra hora (teste e curiosidade).
   const forced = Date.parse(new URLSearchParams(window.location.search).get("sky-time") ?? "");
   const shift = Number.isNaN(forced) ? 0 : forced - Date.now();

@@ -33,6 +33,7 @@ src/view/components/stage/stations/  um objeto 3D por arquivo (buraco negro, pil
 src/view/layouts/<seção> uma pasta por seção da página
 public/projects/         prints reais em WebP
 public/sky/              sky.json: estrelas reais e constelações (gerado)
+public/earth/            night.webp: a Terra à noite (NASA, domínio público)
 scripts/                 build-sky.mjs (gera public/sky/sky.json do catálogo)
 docs/superpowers/        spec e plano do redesign
 ```
@@ -143,9 +144,18 @@ docs/superpowers/        spec e plano do redesign
 - Pilha "Do pixel ao banco": a requisição que atravessa as placas segue
   `stations/stackRoute.ts` (caminho por placa em x/z; o fim de uma é o começo da seguinte, por
   onde ela desce), em função só do `param`; o rastro aparece só enquanto a rolagem anda. A
-  placa acende pela posição (parada na chegada, continua acesa) e o globo fica aceso depois
+  placa acende pela posição (parada na chegada, continua acesa) e a Terra fica acesa depois
   do fim (está no ar). Com movimento reduzido a requisição não aparece, como os pacotes do
   barramento: mesmo parada, ela andaria com a rolagem.
+- Terra do deploy (`stations/earth.ts`, contas em `earthMath.ts`, com teste): vira para a
+  cidade de quem visita (`visitorPlace`, o mesmo lugar do céu) com o norte para cima e a
+  cidade um pouco abaixo do meio, e a resposta chega num arco que vem do nordeste, de trás do
+  horizonte: com a cidade no meio do disco ou o arco vindo do norte, ele seria visto de
+  perfil (uma reta). A virada e o arco são `globeFocus` e `replyAt` em `stackRoute.ts`. As
+  luzes das cidades saem da cor (`2r - b`: brancas sobre terra e gelo azulados), que resiste
+  à imagem reduzida (mip); pelo brilho, elas sumiam. Ela é a única peça do palco que escreve
+  profundidade: o que deve sumir atrás dela liga `depthTest` (a requisição e o arco); o resto
+  não testa.
 - Saída de elementos com a rolagem: pela posição do próprio elemento (`trigger` nele), nunca
   pela rolagem desde o topo da página; no celular o elemento começa abaixo da dobra.
 - Nada `fixed` dentro de elemento que o GSAP move com `transform` (o header): o `fixed` fica
@@ -177,8 +187,11 @@ docs/superpowers/        spec e plano do redesign
   (spellchecker), servidor com GET/POST/PUT/DELETE (API Kanban), quadro Kanban (Task
   Manager), pilha de quatro placas (stack), galáxia com os empregos (experiência), planeta
   com eclipse nascendo de trás da foto (sobre) e pulsar (contato). Na pilha, uma requisição
-  nasce num cartão da tela e desce pela API e pelo banco até o globo do deploy, com a rolagem. Objeto nunca fica atrás
-  de texto: sem espaço livre, só o céu (atrás da foto pode).
+  nasce num cartão da tela e desce pela API e pelo banco até a Terra do deploy, com a rolagem.
+  A Terra é a de noite, com as luzes das cidades: cresce na vez do deploy, vira para a
+  cidade de quem visita e recebe a resposta num arco de luz. O painel do deploy diz quanto
+  esta página levou para chegar (Navigation Timing, medido no navegador e não enviado).
+  Objeto nunca fica atrás de texto: sem espaço livre, só o céu (atrás da foto pode).
 - Pós-processamento: bloom leve, ondas de choque no espaço, aberração cromática pela
   velocidade da rolagem, vinheta e granulação; no salto do menu, desfoque radial e estrelas
   esticadas (velocidade da luz).
@@ -217,6 +230,9 @@ curadoria; repositório fora da lista não aparece.
   `GITHUB_API_KEY` opcional (só aumenta o limite de requisições), em `.env.local`.
 - Catálogo de estrelas: Yale Bright Star Catalogue, 5ª edição revisada (domínio público),
   baixado à mão e convertido por `scripts/build-sky.mjs`; nada é buscado fora em produção.
+- Terra à noite: Black Marble 2016 (NASA Earth Observatory, domínio público), baixada à mão do
+  Wikimedia Commons (`File:BlackMarble20161km.jpg`) e reduzida a 1024 x 512 com o ImageMagick
+  (comando abaixo); a página só usa a cópia em `public/earth/`.
 
 ## Comandos
 
@@ -226,6 +242,7 @@ npm run lint
 npm test
 npm run build
 node scripts/build-sky.mjs caminho/para/bsc5.dat   # regera public/sky/sky.json
+magick BlackMarble20161km.jpg -resize 1024x512 -quality 82 -define webp:method=6 public/earth/night.webp
 ```
 
 ## Decisões
@@ -307,3 +324,8 @@ node scripts/build-sky.mjs caminho/para/bsc5.dat   # regera public/sky/sky.json
 - 2026-12-17 · Prints em camadas: a interface entra desmontada e se monta com a rolagem,
   mostrando o print como componentes. No lugar da entrada por máscara nesses prints; só com
   mouse, como os prints em WebGL.
+- 2026-12-17 · A Terra no fim da pilha: o globo em linhas do deploy virou a Terra à noite, que
+  cresce na vez dele (as placas de cima sobem mais para dar espaço), vira para a cidade de
+  quem visita e recebe a resposta. O arco vem de trás do horizonte, não de um servidor no
+  mapa: a página sai da borda da rede mais perto de quem visita, e apontar uma cidade para o
+  servidor seria inventar. O tempo no painel é o do navegador (até o último byte do HTML).

@@ -19,16 +19,23 @@ import {
   type Station,
   type StationContext,
 } from "./common";
+import { createEarth } from "./earth";
 import { layerWeights } from "./stackFocus";
-import { arrivals, routeAt, type RoutePoint } from "./stackRoute";
+import { arrivals, globeFocus, replyAt, routeAt, type RoutePoint } from "./stackRoute";
 
 const WIDTH = 0.86;
 const DEPTH = 0.58;
 const THICK = 0.03;
 const TOP = THICK / 2 + 0.002;
 const LABELS = ["01  INTERFACE", "02  API", "03  DADOS", "04  DEPLOY"];
-/** Altura do globo acima da placa do deploy (a requisição termina nele). */
-const GLOBE_HEIGHT = 0.1;
+/**
+ * A Terra sobre a placa do deploy (a requisição termina nela): o raio parado e na vez do
+ * deploy, a folga até a placa e quanto as placas de cima sobem a mais para ela crescer.
+ */
+const GLOBE_RADIUS = 0.085;
+const GLOBE_GROWN = 0.13;
+const GLOBE_FLOOR = 0.012;
+const GLOBE_ROOM = 0.05;
 /** Pontos do rastro da requisição e a distância entre eles (em camadas da rolagem). */
 const TRAIL = 10;
 const TRAIL_STEP = 0.03;
@@ -100,7 +107,7 @@ function dataArt(): number[] {
   return out;
 }
 
-/** Deploy: contêineres em pé e a seta até o ar. O globo gira à parte. */
+/** Deploy: contêineres em pé e a seta até o ar. A Terra (`earth.ts`) fica à parte. */
 function deployArt(): number[] {
   const out: number[] = [];
   const size = 0.075;
@@ -123,19 +130,6 @@ function deployArt(): number[] {
   }
   out.push(...segment(-0.04, 0, 0.07, 0), ...segment(0.07, 0, 0.05, -0.015), ...segment(0.07, 0, 0.05, 0.015));
   out.push(...polyline(roundedRect(0.22, 0, 0.3, 0.3, 0.02)));
-  return out;
-}
-
-function globeArt(radius: number): number[] {
-  const out: number[] = [];
-  const ring = (rotate: (p: THREE.Vector3) => THREE.Vector3) =>
-    polyline(circle(0, 0, radius, 0, 36).map(rotate));
-  out.push(...ring((p) => p));
-  out.push(...ring((p) => new THREE.Vector3(p.x, p.z, 0)));
-  out.push(...ring((p) => new THREE.Vector3(0, p.z, p.x)));
-  out.push(...ring((p) => new THREE.Vector3(p.x * 0.7, p.z, p.x * 0.7)));
-  out.push(...polyline(circle(0, 0, radius * 0.75, radius * 0.66, 30)));
-  out.push(...polyline(circle(0, 0, radius * 0.75, -radius * 0.66, 30)));
   return out;
 }
 
@@ -186,11 +180,11 @@ export function createStack(context: StationContext): Station {
     };
   });
 
-  // O globo do deploy gira sozinho sobre a placa de baixo.
-  const globe = lines(context, globeArt(0.085), { width: 1 });
-  globe.position.set(0.22, TOP + GLOBE_HEIGHT, 0);
-  globe.renderOrder = 20 + 4;
-  layers[3].group.add(globe);
+  // A Terra do deploy, sobre a placa de baixo, pintada depois dela e antes das de cima.
+  const earth = createEarth(context, 20 + 4);
+  earth.object.position.set(0.22, TOP + GLOBE_FLOOR + GLOBE_RADIUS, 0);
+  earth.object.scale.setScalar(GLOBE_RADIUS);
+  layers[3].group.add(earth.object);
 
   // Barramento: liga as placas pelos cantos; os pacotes descem por ele e voltam.
   const bus = lines(context, new Array(2 * 3 * 6).fill(0), { width: 1, opacity: 0.5, color: COLORS.muted });
@@ -210,15 +204,16 @@ export function createStack(context: StationContext): Station {
   request.points.renderOrder = 61;
   // Aparece só na vez dela: fora da forma que a matéria entre as seções amostra.
   request.points.userData.shape = false;
+  // Some atrás da Terra, que escreve profundidade (as outras peças não).
+  request.material.depthTest = true;
   tilt.add(request.points);
-  const globeColor = (globe.material as LineMaterial).color.clone();
 
   const busPositions: number[] = [];
   const temp = new THREE.Vector3();
   const landing = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   const tempColor = new THREE.Color();
-  const state = { yaw: -0.62, pitch: 0.6, enter: 0, param: -1, speed: 0 };
+  const state = { yaw: -0.62, pitch: 0.6, enter: 0, param: -1, speed: 0, globe: GLOBE_FLOOR + GLOBE_RADIUS };
 
   function onPlate(plate: number, x: number, z: number, out: THREE.Vector3) {
     const layer = layers[plate].group;
@@ -227,7 +222,7 @@ export function createStack(context: StationContext): Station {
   function placeOnStack(point: RoutePoint, out: THREE.Vector3) {
     onPlate(point.plate, point.x, point.z, out);
     if (point.drop > 0) out.lerp(onPlate(point.plate + 1, point.x, point.z, landing), smoothstep(0, 1, point.drop));
-    out.y += point.lift * GLOBE_HEIGHT;
+    out.y += point.lift * state.globe;
     return out;
   }
 
@@ -253,7 +248,9 @@ export function createStack(context: StationContext): Station {
           if (j > index) above += other.weight;
           if (j < index) below += other.weight;
         });
-        const open = (above * 0.13 - below * 0.05) * explode;
+        // Na vez do deploy, as de cima sobem mais um pouco: a Terra cresce nesse espaço.
+        const room = index < layers.length - 1 ? layers[layers.length - 1].weight * GLOBE_ROOM : 0;
+        const open = (above * 0.13 - below * 0.05 + room) * explode;
         // Cada placa chega de baixo, uma depois da outra.
         const arrive = smoothstep(index * 0.12, index * 0.12 + 0.55, enter);
         const hit = (hits?.[index] ?? 0) * arrive;
@@ -275,8 +272,11 @@ export function createStack(context: StationContext): Station {
         layer.label.material.color.copy(tempColor.copy(COLORS.muted).lerp(COLORS.signal, w)).multiplyScalar(1 + w * 0.4);
         layer.label.material.opacity = arrive;
       });
-      (globe.material as LineMaterial).opacity = (0.25 + layers[3].weight * 0.75) * smoothstep(0.36, 0.9, enter);
-      globe.rotation.y = frame.time * 0.5;
+      const grow = layers[3].weight;
+      const radius = GLOBE_RADIUS + (GLOBE_GROWN - GLOBE_RADIUS) * grow;
+      state.globe = GLOBE_FLOOR + radius;
+      earth.object.scale.setScalar(radius);
+      earth.object.position.y = TOP + state.globe;
 
       // Barramento entre as placas, recalculado porque elas se mexem.
       busPositions.length = 0;
@@ -325,8 +325,15 @@ export function createStack(context: StationContext): Station {
       }
       request.points.geometry.attributes.position.needsUpdate = true;
       request.points.geometry.attributes.aStrength.needsUpdate = true;
-      // No ar: o globo acende quando a requisição chega nele.
-      (globe.material as LineMaterial).color.copy(globeColor).multiplyScalar(1 + (context.reduced ? 0 : route.lift) * 0.9);
+      // No ar: as cidades acendem quando a requisição chega, e a resposta volta até quem visita.
+      earth.update({
+        time: frame.time,
+        delta: frame.delta,
+        opacity: (0.25 + grow * 0.75) * smoothstep(0.36, 0.9, enter),
+        lift: context.reduced ? 0 : route.lift,
+        focus: globeFocus(frame.param),
+        reply: replyAt(frame.param),
+      });
 
       // Vista isométrica que gira de leve com a rolagem e com o ponteiro.
       const yaw = -0.62 + (frame.param / layers.length) * 0.5 + frame.pointer.x * 0.16 + Math.sin(frame.time * 0.25) * 0.05;
@@ -337,6 +344,7 @@ export function createStack(context: StationContext): Station {
     },
     dispose() {
       slabGeometry.dispose();
+      earth.dispose();
       disposeTree(group);
     },
   };

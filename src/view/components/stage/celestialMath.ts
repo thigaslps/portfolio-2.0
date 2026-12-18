@@ -75,9 +75,37 @@ const REGIONS: Record<string, number> = { Europe: 48, Asia: 30, Australia: -30, 
  * horário de verão).
  */
 export function placeFromTimeZone(timeZone: string | undefined, offsetMinutes: number): Place {
-  if (timeZone && ZONES[timeZone]) return ZONES[timeZone];
+  const known = timeZone ? zonePlace(timeZone) : undefined;
+  if (known) return known;
   const region = timeZone?.split("/")[0] ?? "";
   return { lat: REGIONS[region] ?? 0, lon: -offsetMinutes / 4 || 0 };
+}
+
+/** Nome do fuso como o navegador o devolve (o V8 dá os antigos: `Asia/Calcutta`, `America/Buenos_Aires`). */
+function canonicalZone(zone: string): string {
+  try {
+    return new Intl.DateTimeFormat("en-US", { timeZone: zone }).resolvedOptions().timeZone;
+  } catch {
+    return zone;
+  }
+}
+
+let canonicalZones: Map<string, Place> | null = null;
+
+/** Cidade do fuso pelo nome atual ou por qualquer apelido dele que o navegador conheça. */
+function zonePlace(zone: string): Place | undefined {
+  if (ZONES[zone]) return ZONES[zone];
+  canonicalZones ??= new Map(Object.entries(ZONES).map(([name, place]) => [canonicalZone(name), place]));
+  return canonicalZones.get(canonicalZone(zone));
+}
+
+/** O lugar de quem visita pelo fuso do navegador (sem pedir localização). */
+export function visitorPlace(): Place {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  // O deslocamento padrão, sem o horário de verão (o maior dos dois do ano).
+  const year = new Date().getFullYear();
+  const standard = Math.max(new Date(year, 0, 1).getTimezoneOffset(), new Date(year, 6, 1).getTimezoneOffset());
+  return placeFromTimeZone(zone, standard);
 }
 
 /** Hora sideral local (rad) num instante (ms desde 1970) e longitude (graus, leste +). */

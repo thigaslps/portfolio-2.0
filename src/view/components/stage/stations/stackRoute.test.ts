@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ROUTES, arrivals, routeAt } from "./stackRoute.ts";
+import { ROUTES, arrivals, globeFocus, replyAt, routeAt } from "./stackRoute.ts";
 
 /** Posição aproximada com as placas empilhadas a 0,1 uma da outra. */
 function world(param: number) {
@@ -45,6 +45,17 @@ test("no fim, sobe até o globo e some no ar", () => {
   assert.equal(end.plate, ROUTES.length - 1);
   assert.equal(end.lift, 1);
   assert.equal(end.fade, 0);
+});
+
+test("a resposta só sai depois que a requisição some na Terra, já virada para a cidade", () => {
+  assert.equal(replyAt(3.5), 0);
+  assert.equal(replyAt(3.9996), 1);
+  assert.equal(globeFocus(2.9), 0);
+  for (let param = 3; param < 4; param += 0.002) {
+    if (replyAt(param) === 0) continue;
+    assert.equal(routeAt(param).fade, 0, `requisição ainda visível em ${param.toFixed(3)}`);
+    assert.equal(globeFocus(param), 1, `Terra ainda virando em ${param.toFixed(3)}`);
+  }
 });
 
 test("cada placa acende quando o pacote chega nela, e só então", () => {
