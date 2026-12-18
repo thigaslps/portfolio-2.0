@@ -29,7 +29,10 @@ const contains = (outer: PrintLayerSpec, inner: PrintLayerSpec) =>
 const overlaps = (a: PrintLayerSpec, b: PrintLayerSpec) =>
   a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 
-/** Pai de cada camada: a menor de nível mais baixo que a contém inteira; -1 = a própria imagem. */
+/**
+ * Pai de cada camada: a menor de nível mais baixo que a contém inteira (com o mesmo tamanho,
+ * a de nível mais alto, a mais perto dela); -1 = a própria imagem.
+ */
 export function parentsOf(layers: PrintLayerSpec[]): number[] {
   return layers.map((layer, index) => {
     let parent = -1;
@@ -37,7 +40,7 @@ export function parentsOf(layers: PrintLayerSpec[]): number[] {
     layers.forEach((other, candidate) => {
       if (candidate === index || other[5] >= layer[5] || !contains(other, layer)) return;
       const size = other[2] * other[3];
-      if (size < area) {
+      if (size < area || (size === area && other[5] > layers[parent][5])) {
         parent = candidate;
         area = size;
       }
@@ -48,9 +51,9 @@ export function parentsOf(layers: PrintLayerSpec[]): number[] {
 
 /**
  * Lê `{ w, h, l: [[x, y, largura, altura, raio, nível], …] }`. Fora do formato, camada
- * fora da imagem, camada que passa da borda de outra mais baixa (o pedaço dentro dela
- * apareceria duas vezes quando as duas se separam) ou filhos demais numa camada: `null`,
- * e o print fica plano.
+ * fora da imagem, camada que passa da borda de outra mais baixa ou que fica dentro de duas
+ * do mesmo nível (nos dois casos o pedaço dela apareceria duas vezes quando as camadas se
+ * separam) ou filhos demais numa camada: `null`, e o print fica plano.
  */
 export function parseLayout(raw: string | undefined): PrintLayout | null {
   if (!raw) return null;
@@ -75,6 +78,9 @@ export function parseLayout(raw: string | undefined): PrintLayout | null {
   }
   for (const layer of layers) {
     if (layers.some((other) => other[5] < layer[5] && overlaps(other, layer) && !contains(other, layer))) return null;
+    // Só a camada pai deixa o vão: outra do mesmo nível em volta desenharia o pedaço também.
+    const around = layers.filter((other) => other[5] < layer[5] && contains(other, layer)).map((other) => other[5]);
+    if (new Set(around).size < around.length) return null;
   }
 
   const children = new Map<number, number>();

@@ -100,8 +100,9 @@ docs/superpowers/        spec e plano do redesign
 - Print em camadas (vista explodida): `layers` na imagem do projeto (`[x, y, largura, altura,
   raio, nível]` em px da imagem, nível 1 a 3) vira `data-gl-layers`. O pai de cada camada é a
   menor de nível mais baixo que a contém (`stage/printLayers.ts`, com teste; no máximo 12
-  filhos por camada). Camada que passa da borda de outra mais baixa invalida o print (ele fica
-  plano): o pedaço dentro dela apareceria duas vezes; o teste confere as dos projetos. O
+  filhos por camada; com o mesmo tamanho, o pai é a de nível mais alto). Camada que passa da
+  borda de outra mais baixa, ou que fica dentro de duas do mesmo nível, invalida o print (ele
+  fica plano): o pedaço dela apareceria duas vezes; o teste confere as dos projetos. O
   desenho fica em `stage/layeredPrint.ts`: um plano por camada com a mesma textura, o vão
   que ela deixa na cor do fundo em volta (lida da imagem) e a sombra. A montagem é função da
   posição do print na tela, encolhida para caber na moldura em perspectiva (a moldura recorta,

@@ -28,6 +28,13 @@ test("recusa camada que passa da borda de outra mais baixa", () => {
   assert.notEqual(parseLayout(layout([[0, 0, 500, 400, 0, 1], [480, 100, 60, 60, 30, 1]])), null);
 });
 
+test("recusa camada dentro de duas do mesmo nível (só uma deixaria o vão)", () => {
+  const twins = [[100, 100, 400, 300, 8, 1], [100, 100, 400, 300, 8, 1]];
+  assert.equal(parseLayout(layout([...twins, [150, 150, 80, 40, 4, 3]])), null);
+  // Sem nada dentro, gêmeas podem.
+  assert.notEqual(parseLayout(layout(twins)), null);
+});
+
 test("as camadas dos prints dos projetos são válidas (senão o print fica plano sem aviso)", () => {
   let checked = 0;
   for (const { media } of curatedProjects) {
@@ -57,6 +64,14 @@ test("o pai de cada camada é a menor de nível mais baixo que a contém", () =>
     [10, 10, 400, 300, 0, 2], // mesmo lugar e nível do cartão: um não é pai do outro
   ];
   assert.deepEqual(parentsOf(layers), [-1, 0, 1, -1, 0]);
+  // Do mesmo tamanho, fica a de nível mais alto, em qualquer ordem da lista.
+  const same: PrintLayerSpec[] = [
+    [100, 100, 400, 300, 8, 1],
+    [100, 100, 400, 300, 8, 2],
+    [150, 150, 80, 40, 4, 3],
+  ];
+  assert.deepEqual(parentsOf(same), [-1, 0, 1]);
+  assert.deepEqual(parentsOf([same[1], same[0], same[2]]), [1, -1, 0]);
 });
 
 test("montagem: desmontado com o centro na borda de baixo, montado pouco abaixo do meio", () => {
