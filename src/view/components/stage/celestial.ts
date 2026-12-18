@@ -12,8 +12,9 @@ import {
   type Vec3,
 } from "./celestialMath";
 import { createSkyBodies } from "./skyBodies";
+import { createSkyTrails, type SkyTrails } from "./skyTrails";
 import { additive, capsuleQuad, capsuleVertex } from "./sky";
-import { glyphTexture } from "./stations/common";
+import { glyphTexture, smoothstep } from "./stations/common";
 
 /** `public/sky/sky.json`, gerado por `scripts/build-sky.mjs`. */
 type SkyData = {
@@ -28,6 +29,8 @@ const VIEW_RADIUS = 58;
 /** A vista desce para o sul com a rolagem (graus por tela), até o limite. */
 const PAN_PER_SCREEN = 1.4;
 const MAX_PAN = 45;
+/** Quanto o céu gira na exposição inteira (graus): umas três horas de céu. */
+const EXPOSURE_SWEEP = 50;
 /** Na qualidade mais baixa, só as estrelas até esta magnitude (os dados vêm em ordem de brilho). */
 const LOW_TIER_MAGNITUDE = 4;
 
@@ -129,6 +132,8 @@ export type CelestialFrame = {
   lens: { x: number; y: number; radius: number; strength: number };
   /** 0 a 1: as constelações (com a pessoa parada). */
   figures: number;
+  /** 0 a 1: a longa exposição (parada por mais tempo); as figuras dão lugar aos rastros. */
+  exposure: number;
 };
 
 export type Celestial = {
@@ -180,6 +185,7 @@ export function createCelestial({
   let loaded = false;
   let disposed = false;
   let stars: THREE.Points | null = null;
+  let trails: SkyTrails | null = null;
   let faint = 0;
   let currentTier = tier;
   const labels: { members: Vec3[]; point: THREE.Vector2 }[] = [];
@@ -208,6 +214,7 @@ export function createCelestial({
   /** Quantas estrelas desenhar na qualidade atual. */
   function applyTier() {
     if (stars) stars.geometry.setDrawRange(0, currentTier >= 2 ? faint : Infinity);
+    trails?.setTier(currentTier);
   }
 
   function build(data: SkyData) {
@@ -235,6 +242,12 @@ export function createCelestial({
     group.add(stars);
     faint = 0;
     while (faint < count && data.stars[faint * 4 + 2] <= LOW_TIER_MAGNITUDE) faint++;
+    // Os rastros da longa exposição: das mesmas estrelas, só com a pessoa parada por muito tempo.
+    if (!reduced) {
+      trails = createSkyTrails(directions, details, shared, currentTier);
+      group.add(trails.mesh);
+      disposables.push(trails);
+    }
     applyTier();
     disposables.push(starGeometry, starMaterial);
 
@@ -318,14 +331,16 @@ export function createCelestial({
       const pan = Math.min(MAX_PAN, (frame.scrollY / viewport.y) * PAN_PER_SCREEN) * DEGREE;
       const basis = skyBasis(where.lat, siderealTime(frame.now + shift, where.lon), pan);
       shared.uBasis.value.set(...basis[0], ...basis[1], ...basis[2]);
-      if (frame.figures > 0.001) placeLabels(basis, pan, frame.parallax);
-      figures.value = frame.figures;
+      // Na exposição as figuras e os nomes saem: o céu vira só os rastros.
+      figures.value = frame.figures * (1 - smoothstep(0.05, 0.35, frame.exposure));
+      if (figures.value > 0.001) placeLabels(basis, pan, frame.parallax);
       bodies.update({ now: frame.now + shift, basis, scale: shared.uScale.value, viewport, parallax: frame.parallax });
       shared.uZenith.value.set(...zenithInView(pan));
       shared.uParallax.value.copy(frame.parallax);
       shared.uLens.value.set(frame.lens.x, viewport.y - frame.lens.y, frame.lens.radius, frame.lens.strength);
       // As estrelas chegam devagar quando os dados chegam (paradas, de uma vez).
       show.value = !loaded ? 0 : reduced ? 1 : Math.min(1, show.value + frame.delta / 1.5);
+      trails?.update(frame.exposure * EXPOSURE_SWEEP * DEGREE, show.value * smoothstep(0, 0.08, frame.exposure));
     },
     dispose() {
       disposed = true;

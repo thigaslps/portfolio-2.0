@@ -3,7 +3,7 @@ import { gsap } from "@/lib/gsap";
 import { createCelestial } from "./celestial";
 import { crunchScale, unscaleRect } from "./crunch";
 import { placeInSlot, type Placement, type SlotRect } from "./placement";
-import { HOLD_DELAY_MS, IDLE_SECONDS, INTERACTIVE, PLAY_ZONE } from "./interaction";
+import { EXPOSURE_DELAY, EXPOSURE_SECONDS, HOLD_DELAY_MS, IDLE_SECONDS, INTERACTIVE, PLAY_ZONE } from "./interaction";
 import { createGlints } from "./glints";
 import type { PageLight } from "./light";
 import { createNameLayer } from "./name";
@@ -169,6 +169,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   // A última vez (tempo do palco) que a pessoa mexeu: parada, aparecem as constelações.
   let lastInput = 0;
   const figures = { value: 0 };
+  const exposure = { value: 0 };
 
   // O céu real ao fundo, atrás dos objetos.
   const celestial = createCelestial({
@@ -472,6 +473,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       if (!dirty && scrollY === lastScrollY) return;
     } else {
       time += delta;
+      // A longa exposição é enfeite de quem está parado: a janela dela não derruba a qualidade.
+      if (exposure.value > 0) pace.mounted = true;
       watchPace(delta);
     }
 
@@ -484,6 +487,14 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     const idle = !reduced && time - lastInput > IDLE_SECONDS && scrollY < viewport.height * 0.6;
     // Chegam devagar e somem rápido, ao primeiro movimento.
     figures.value = reduced ? 0 : damp(figures.value, idle ? 1 : 0, idle ? 0.9 : 6, delta);
+    // Parada por mais tempo, o céu vira uma foto de longa exposição: cresce devagar e sem pressa,
+    // some rápido ao primeiro movimento (o rastro só encolhe para a estrela).
+    const exposing = idle && time - lastInput > IDLE_SECONDS + EXPOSURE_DELAY;
+    exposure.value = exposing
+      ? Math.min(1, exposure.value + delta / EXPOSURE_SECONDS)
+      : exposure.value < 0.001
+        ? 0
+        : damp(exposure.value, 0, 6, delta);
 
     pointer.x = damp(pointer.x, pointerTarget.x, 3, delta);
     pointer.y = damp(pointer.y, pointerTarget.y, 3, delta);
@@ -494,7 +505,16 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     updateStations(delta);
     glints.update(options.getGlints(), lights, viewport.height);
     sky.update({ time, scrollY, velocity, parallax: pointer, lens, warp });
-    celestial.update({ time, delta, now: Date.now(), scrollY, parallax: pointer, lens, figures: figures.value });
+    celestial.update({
+      time,
+      delta,
+      now: Date.now(),
+      scrollY,
+      parallax: pointer,
+      lens,
+      figures: figures.value,
+      exposure: exposure.value,
+    });
 
     const uniforms = post.uniforms;
     uniforms.uTime.value = time;

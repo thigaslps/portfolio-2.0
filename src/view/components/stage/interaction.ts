@@ -8,3 +8,9 @@ export const INTERACTIVE = "a, button, input, textarea, select, label, summary, 
 export const HOLD_DELAY_MS = 220;
 /** Parado este tempo (s), sem rolar nem mexer, o céu mostra as constelações. */
 export const IDLE_SECONDS = 5;
+/**
+ * Céu em longa exposição: depois das constelações, mais este tempo parado (s) e a exposição
+ * começa; ela leva `EXPOSURE_SECONDS` para chegar ao arco inteiro.
+ */
+export const EXPOSURE_DELAY = 10;
+export const EXPOSURE_SECONDS = 25;

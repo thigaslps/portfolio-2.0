@@ -124,6 +124,13 @@ docs/superpowers/        spec e plano do redesign
   uma esfera vista de frente: a textura e a luz do Sol de verdade (a fase sai disso) no quadro
   do disco (`discFrame` em `celestialMath.ts`, com teste: a vista é espelhada, então o leste
   dela sai do produto vetorial no catálogo). Pedaços de shader do céu em `celestialGlsl.ts`.
+  Parada mais `EXPOSURE_DELAY` (`interaction.ts`), o céu vira uma foto de longa exposição
+  (`stage/skyTrails.ts`): cada estrela ganha o arco que fez em volta do polo até agora (o
+  ponto de agora é o da estrela, então ao mexer o arco só encolhe, sem pulo), as figuras e os
+  nomes saem, e o arco cresce em `EXPOSURE_SECONDS` até umas três horas de céu. O arco é feito
+  de pedaços retos sem ponta redonda nas emendas (somariam duas vezes: pontilhado); pedaço
+  curto demais ou esticado pela lente do buraco negro some. Com a exposição na tela, a medida
+  do quadro não derruba a qualidade da visita (é enfeite de quem está parado).
 - Som (`components/sound/`): sintetizado em WebAudio, sem arquivos nem biblioteca,
   desligado a cada visita; o `AudioContext` nasce no clique que liga (`soundStore`, um estado
   só para os dois botões: header do `md` para cima, menu no celular, onde o header não tem
@@ -202,7 +209,8 @@ docs/superpowers/        spec e plano do redesign
   real ao fundo (as estrelas do catálogo, com a cor pela temperatura), lente gravitacional
   do buraco negro nas duas, estrelas cadentes raras e luzes difusas bem fracas nas bordas.
   A Lua (com a fase de agora) e os planetas no lugar de verdade, sem cintilar. Parado no
-  topo, aparecem as constelações em traço fino com o nome.
+  topo, aparecem as constelações em traço fino com o nome; parado mais tempo, o céu vira uma
+  foto de longa exposição, com os arcos das estrelas em volta do polo.
 - Um objeto 3D por seção, nítido (vidro escuro com borda acesa, linhas finas, pontos de
   luz): buraco negro (hero), balão de conversa (ChegowIA), teclas que corrigem "voce"
   (spellchecker), servidor com GET/POST/PUT/DELETE (API Kanban), quadro Kanban (Task
@@ -375,3 +383,7 @@ magick albedo.png height.png -size 256x128 xc:black -combine -define webp:lossle
   Lua é desenhada com 2,6° (a de verdade tem 0,52°, uns 7 px nesta vista: um ponto sem fase
   nem mares); o lugar e a fase continuam os de verdade. Cheia, o brilho passa do limiar do
   bloom só um pouco (antes ela virava um disco branco sem os mares).
+- 2026-12-18 · Céu em longa exposição, parado no topo depois das constelações. Os rastros são
+  arcos calculados (do agora para trás), não uma imagem acumulada quadro a quadro: assim a
+  estrela fica no lugar certo, nada fica manchado quando a página rola, e ao mexer o arco só
+  encolhe. Sem movimento reduzido: com ele, a pessoa parada não muda nada na tela.
