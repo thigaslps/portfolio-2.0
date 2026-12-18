@@ -156,6 +156,15 @@ docs/superpowers/        spec e plano do redesign
   à imagem reduzida (mip); pelo brilho, elas sumiam. Ela é a única peça do palco que escreve
   profundidade: o que deve sumir atrás dela liga `depthTest` (a requisição e o arco); o resto
   não testa.
+- Vidro (`glassMaterial`): na qualidade alta e com vidro na tela, o palco desenha antes o céu
+  sozinho em meia resolução (`stage/backdrop.ts`: a câmera vê só a camada `BACKDROP_LAYER`, que
+  as peças do céu e o céu real recebem), e o vidro o mostra ampliado em volta do meio da peça,
+  desviado pela normal e com as cores um pouco separadas; a borda reflete o céu. Só a face da
+  frente faz isso (as duas somariam o céu duas vezes), e ela cobre mais o que está atrás, para o
+  céu de verdade não aparecer junto (imagem dupla). No desenho em meia resolução o tamanho dos
+  pontos (`context.pixelRatio`) cai pela metade junto. Fora disso,
+  `glassBackdrop.uBackdropOn` fica em 0 e o vidro é o escuro de sempre. Peça nova do fundo
+  entra em `backdrop.render(...)`; objeto com vidro é achado sozinho (`userData.glass`).
 - Cartão do contato (`stations/card.ts`, desenho das faces em `cardFace.ts`): as faces são
   um canvas com um canal por papel (R = texto claro, G = texto apagado, B = força da folha
   holográfica); o shader pinta a folha pela direção do olho no plano do cartão, então ela
@@ -341,3 +350,7 @@ magick BlackMarble20161km.jpg -resize 1024x512 -quality 82 -define webp:method=6
   ficam: trocar um pelo outro perderia a comemoração ao copiar o e-mail, que agora também vira
   o cartão. O guilhoché é de elipses uma dentro da outra: com um miolo sem linhas, parecia um
   buraco no cartão. No celular o espaço dele ficou um pouco mais alto (o cartão é largo).
+- 2026-12-18 · Vidro de verdade só na qualidade alta: o céu atrás é desenhado uma segunda vez,
+  em meia resolução, e só com vidro na tela (sem custo medido em 1440 nem em 2560). Cada peça
+  amplia o céu em volta do próprio meio, como um bloco grosso: só com o desvio pela normal, as
+  faces retas não mostravam nada (o céu atrás é escuro quase todo).

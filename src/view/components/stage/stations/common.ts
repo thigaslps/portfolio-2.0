@@ -101,17 +101,24 @@ const glassVertex = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vView;
   varying vec3 vLocal;
+  varying vec2 vCenter;
   void main() {
     vec4 view = modelViewMatrix * vec4(position, 1.0);
     vNormal = normalize(normalMatrix * normal);
     vView = normalize(-view.xyz);
     vLocal = position;
     gl_Position = projectionMatrix * view;
+    // O meio da peça na tela (0 a 1): o vidro amplia o céu em volta dele.
+    vec4 center = projectionMatrix * modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+    vCenter = center.xy / center.w * 0.5 + 0.5;
   }
 `;
 
 const glassFragment = /* glsl */ `
   ${palette}
+  uniform sampler2D uBackdrop;
+  uniform float uBackdropOn;
+  uniform vec2 uBuffer;
   uniform vec3 uRim;
   uniform float uRimPower;
   uniform float uGlow;
@@ -120,6 +127,7 @@ const glassFragment = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vView;
   varying vec3 vLocal;
+  varying vec2 vCenter;
   void main() {
     vec3 n = normalize(vNormal);
     if (!gl_FrontFacing) n = -n;
@@ -130,16 +138,46 @@ const glassFragment = /* glsl */ `
     vec3 body = mix(INK, DEEP * 0.9, top * 0.6) * (0.6 + top * 0.5);
     float alpha = uBody * (0.55 + rim * 0.45) * uOpacity;
     vec3 color = body * alpha + uRim * rim * uGlow * uOpacity;
+    if (uBackdropOn > 0.5 && gl_FrontFacing) {
+      // Vidro de verdade: o céu atrás passa ampliado pela peça (um bloco grosso) e desviado
+      // pela normal (mais na borda, onde a face inclina), cada cor um pouco diferente
+      // (dispersão), e a borda reflete o céu da frente. Só na face da frente: as duas faces
+      // somariam o céu duas vezes.
+      vec2 uv = gl_FragCoord.xy / uBuffer;
+      vec2 from = uv - vCenter;
+      vec2 bend = n.xy * (0.012 + rim * 0.03);
+      vec3 seen = vec3(
+        texture2D(uBackdrop, vCenter + from * 0.87 - bend * 0.85).r,
+        texture2D(uBackdrop, vCenter + from * 0.86 - bend).g,
+        texture2D(uBackdrop, vCenter + from * 0.85 - bend * 1.18).b
+      );
+      vec3 mirror = texture2D(uBackdrop, uv + n.xy * 0.08).rgb;
+      color += (seen * 0.9 + mirror * rim * 0.9) * uOpacity;
+      // A face cobre mais o que está atrás: o céu dali já vem refratado (menos imagem dupla).
+      alpha += (1.0 - alpha) * 0.5 * uOpacity;
+    }
     gl_FragColor = vec4(color, alpha);
   }
 `;
 
 export type GlassOptions = { rim?: THREE.Color; rimPower?: number; glow?: number; body?: number };
 
+/**
+ * O céu atrás do vidro (`stage/backdrop.ts`), o mesmo para todo vidro. O palco liga só na
+ * qualidade alta e com vidro na tela; desligado, o vidro é o escuro de sempre.
+ */
+export const glassBackdrop = {
+  uBackdrop: { value: null as THREE.Texture | null },
+  uBackdropOn: { value: 0 },
+  /** Tamanho do desenho em px da tela (o `gl_FragCoord`). */
+  uBuffer: { value: new THREE.Vector2(1, 1) },
+};
+
 export function glassMaterial({ rim = COLORS.paper, rimPower = 2.6, glow = 1.1, body = 0.82 }: GlassOptions = {}) {
-  return over(
+  const material = over(
     new THREE.ShaderMaterial({
       uniforms: {
+        ...glassBackdrop,
         uRim: { value: rim.clone() },
         uRimPower: { value: rimPower },
         uGlow: { value: glow },
@@ -151,6 +189,8 @@ export function glassMaterial({ rim = COLORS.paper, rimPower = 2.6, glow = 1.1, 
       side: THREE.DoubleSide,
     }),
   );
+  material.userData.glass = true;
+  return material;
 }
 
 export type LineOptions = { color?: THREE.Color; width?: number; opacity?: number };

@@ -7,13 +7,14 @@ import { HOLD_DELAY_MS, IDLE_SECONDS, INTERACTIVE, PLAY_ZONE } from "./interacti
 import { createGlints } from "./glints";
 import type { PageLight } from "./light";
 import { createNameLayer } from "./name";
+import { createBackdrop } from "./backdrop";
 import { createPost } from "./post";
 import { createPrints } from "./prints";
 import { slotPresence, slotTransit } from "./presence";
 import { createSky } from "./sky";
 import { createStream } from "./stream";
 import { createTilt, readTilt } from "./tilt";
-import { damp, type Station, type StationContext, type StationFrame } from "./stations/common";
+import { damp, glassBackdrop, type Station, type StationContext, type StationFrame } from "./stations/common";
 import { STATION_TINTS, createStation } from "./stations";
 import type { StageApi, StageEffect } from "./stageController";
 import type { NameTarget, Scene, SceneTarget, StationId } from "./types";
@@ -118,6 +119,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   for (const object of sky.objects) scene.add(object);
   let post = createPost(renderer, scene, camera, quality.samples);
   post.setBloom(quality.bloom);
+  // O céu atrás do vidro, para ele refratar (só na qualidade alta).
+  const backdrop = createBackdrop(renderer);
+  glassBackdrop.uBackdrop.value = backdrop.texture;
+  const bufferSize = new THREE.Vector2();
   // Matéria que viaja entre as seções (parada não tem o que mostrar: fica de fora).
   let stream = reduced ? null : createStream(quality.grains);
   if (stream) scene.add(stream.object);
@@ -184,6 +189,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(viewport.width, viewport.height, false);
     post.setSize(viewport.width, viewport.height, pixelRatio);
+    renderer.getDrawingBufferSize(bufferSize);
+    backdrop.setSize(bufferSize.x, bufferSize.y);
+    glassBackdrop.uBuffer.value.copy(bufferSize);
     camera.aspect = viewport.width / viewport.height;
     // 1 unidade do mundo = 1 px da tela no plano z = 0.
     camera.position.z = viewport.height / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
@@ -241,6 +249,13 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     if (!station) return;
     live.station = station;
     scene.add(station.object);
+    // Com vidro, o céu atrás dele é desenhado à parte (na qualidade alta).
+    let glass = false;
+    station.object.traverse((child) => {
+      const material = (child as Partial<THREE.Mesh>).material;
+      if (material && !Array.isArray(material) && material.userData.glass) glass = true;
+    });
+    station.object.userData.glass = glass;
     // Compila os shaders agora, longe da tela, para a entrada não engasgar.
     renderer.compile(station.object, camera);
     station.object.visible = false;
@@ -491,6 +506,16 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     uniforms.uCrunchScale.value = crunchScale(options.crunch.value);
     uniforms.uBang.value = options.crunch.bang;
     uniforms.uGrain.value = reduced ? 0.02 : 0.028;
+    const glassOnScreen =
+      quality.tier === 0 && [...lives.values()].some((live) => live.station?.object.visible && live.station.object.userData.glass);
+    glassBackdrop.uBackdropOn.value = glassOnScreen ? 1 : 0;
+    if (glassOnScreen) {
+      // Em meia resolução, o tamanho dos pontos (em px do desenho) também cai pela metade.
+      const pixelRatio = context.pixelRatio.value;
+      context.pixelRatio.value = pixelRatio / 2;
+      backdrop.render(scene, camera, [...sky.objects, celestial.object]);
+      context.pixelRatio.value = pixelRatio;
+    }
     post.render();
     if (nameLayer) {
       nameLayer.update(options.getName(), {
@@ -763,6 +788,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       lives.clear();
       sky.dispose();
       celestial.dispose();
+      backdrop.dispose();
+      glassBackdrop.uBackdrop.value = null;
       post.dispose();
       prints?.dispose();
       nameLayer?.dispose();
