@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { altitude, equatorial, placeFromTimeZone, project, siderealTime, skyBasis } from "./celestialMath.ts";
+import { altitude, discFrame, equatorial, placeFromTimeZone, project, siderealTime, skyBasis } from "./celestialMath.ts";
 
 const DEGREE = Math.PI / 180;
 const J2000 = Date.UTC(2000, 0, 1, 12);
@@ -58,4 +58,38 @@ test("rolando, a vista desce para o sul: uma estrela ao sul do zênite chega mai
   // A altura é do céu, não da vista: o zênite continua no zênite.
   const zenith = equatorial(lst, -23.5 * DEGREE);
   assert.ok(Math.abs(altitude(zenith, skyBasis(-23.5, lst, 20 * DEGREE), 20 * DEGREE) - 1) < 1e-9);
+});
+
+
+test("disco visto de frente: com o norte para cima, o leste do corpo fica à direita (a vista é espelhada)", () => {
+  // No polo norte, olhando o zênite: o norte da tela é -x do catálogo.
+  const basis = skyBasis(90, 0, 0);
+  const { rows } = discFrame([0, 0, 1], [1, 0, 0], [-1, 0, 0], basis);
+  const [east, north] = [rows[1], rows[2]];
+  assert.ok(Math.abs(north[1] - 1) < 1e-9, `norte ${north}`);
+  assert.ok(Math.abs(east[0] - 1) < 1e-9, `leste ${east}`);
+});
+
+test("disco visto de frente: a fase sai da luz (cheia de frente, quarto de lado)", () => {
+  const basis = skyBasis(-23.55, 1.3, 0.2);
+  const body = equatorial(1.9, -0.5);
+  const full = discFrame(body, [-body[0], -body[1], -body[2]], [0, 0, 1], basis).light;
+  assert.ok(Math.abs(full[2] - 1) < 1e-9 && Math.hypot(full[0], full[1]) < 1e-6);
+  // Sol a 90° no céu: metade acesa, luz deitada no plano do disco.
+  const side = equatorial(1.9 + Math.PI / 2, 0);
+  const quarter = discFrame(body, side, [0, 0, 1], basis).light;
+  const angle = Math.acos(body[0] * side[0] + body[1] * side[1] + body[2] * side[2]);
+  assert.ok(Math.abs(quarter[2] + Math.cos(angle)) < 1e-9);
+  assert.ok(Math.abs(Math.hypot(...quarter) - 1) < 1e-9);
+});
+
+test("disco visto de frente: as linhas formam uma base (o corpo não estica nem amassa)", () => {
+  const basis = skyBasis(-23.55, 4.1, 0.4);
+  const { rows } = discFrame(equatorial(4.4, -0.3), equatorial(1, 0.2), [0, -0.3978, 0.9175], basis);
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      const value = rows[i][0] * rows[j][0] + rows[i][1] * rows[j][1] + rows[i][2] * rows[j][2];
+      assert.ok(Math.abs(value - (i === j ? 1 : 0)) < 1e-9, `${i},${j}: ${value}`);
+    }
+  }
 });

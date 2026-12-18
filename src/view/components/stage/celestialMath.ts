@@ -162,3 +162,39 @@ export function project(direction: Vec3, basis: Basis, scale: number): { x: numb
   const k = (2 * scale) / Math.max(1 + z, 1e-6);
   return { x: x * k, y: y * k };
 }
+
+
+const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+/**
+ * Um corpo redondo no céu visto de frente (a Lua), no ponto `body` (direção no catálogo).
+ * Devolve a luz de `sun` no quadro do disco na tela (x direita, y cima, z para quem olha) e as
+ * linhas que levam esse quadro ao do corpo (x para a Terra, y leste, z norte, com o norte pela
+ * direção `pole`). Direita e cima na tela são as direções que a projeção estereográfica leva
+ * para lá (ela conserva ângulos). O leste sai do produto vetorial no catálogo: a base da vista
+ * é espelhada (o céu é visto por dentro) e trocaria o lado.
+ */
+export function discFrame(body: Vec3, sun: Vec3, pole: Vec3, basis: Basis): { light: Vec3; rows: Basis } {
+  const m = toView(body, basis);
+  const k = 1 / Math.max(1 + m[2], 1e-6);
+  const [ux, uy] = [m[0] * k, m[1] * k];
+  const d = 1 + ux * ux + uy * uy;
+  const right: Vec3 = [(d - 2 * ux * ux) / d, (-2 * ux * uy) / d, (-2 * ux) / d];
+  const up: Vec3 = [(-2 * ux * uy) / d, (d - 2 * uy * uy) / d, (-2 * uy) / d];
+  const s = toView(sun, basis);
+  const light: Vec3 = [dot(right, s), dot(up, s), -dot(m, s)];
+  const along = dot(pole, body);
+  const raw: Vec3 = [pole[0] - along * body[0], pole[1] - along * body[1], pole[2] - along * body[2]];
+  const length = Math.hypot(...raw) || 1;
+  const northSky: Vec3 = [raw[0] / length, raw[1] / length, raw[2] / length];
+  const north = toView(northSky, basis);
+  const east = toView(cross(body, northSky), basis);
+  return {
+    light,
+    rows: [
+      [0, 0, 1],
+      [dot(right, east), dot(up, east), 0],
+      [dot(right, north), dot(up, north), 0],
+    ],
+  };
+}

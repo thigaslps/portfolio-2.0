@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { LABEL_GAP, LABEL_HEIGHT, labelFragment, labelVertex, place, starColor } from "./celestialGlsl";
 import { palette, pointLens } from "./glsl";
 import {
   equatorial,
@@ -10,6 +11,7 @@ import {
   type Basis,
   type Vec3,
 } from "./celestialMath";
+import { createSkyBodies } from "./skyBodies";
 import { additive, capsuleQuad, capsuleVertex } from "./sky";
 import { glyphTexture } from "./stations/common";
 
@@ -26,27 +28,8 @@ const VIEW_RADIUS = 58;
 /** A vista desce para o sul com a rolagem (graus por tela), até o limite. */
 const PAN_PER_SCREEN = 1.4;
 const MAX_PAN = 45;
-/** Altura dos nomes das constelações (px) e o respiro entre a figura e o nome. */
-const LABEL_HEIGHT = 28;
-const LABEL_GAP = 14;
 /** Na qualidade mais baixa, só as estrelas até esta magnitude (os dados vêm em ordem de brilho). */
 const LOW_TIER_MAGNITUDE = 4;
-
-/** Ponto da vista na tela (px, y para cima): estereográfica a partir do centro. */
-const place = /* glsl */ `
-  uniform mat3 uBasis;
-  uniform vec3 uZenith;
-  uniform float uScale;
-  uniform vec2 uParallax;
-
-  // Na tela, com a lente; seen some abaixo do horizonte e atrás da vista.
-  vec2 skyPoint(vec3 direction, out float seen, out float gain) {
-    vec3 v = uBasis * direction;
-    seen = smoothstep(-0.01, 0.06, dot(v, uZenith)) * step(-0.3, v.z);
-    vec2 p = uViewport * 0.5 + v.xy * (2.0 * uScale / max(1.0 + v.z, 0.05)) + uParallax * 4.0;
-    return lens(p, gain);
-  }
-`;
 
 const starVertex = /* glsl */ `
   ${palette}
@@ -60,14 +43,7 @@ const starVertex = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
 
-  /** Cor pela temperatura (índice B-V), puxada para o papel da paleta. */
-  vec3 starColor(float bv) {
-    vec3 hot = vec3(0.72, 0.82, 1.0);
-    vec3 sun = vec3(1.0, 0.95, 0.86);
-    vec3 cool = vec3(1.0, 0.72, 0.5);
-    vec3 color = bv < 0.6 ? mix(hot, sun, smoothstep(-0.3, 0.6, bv)) : mix(sun, cool, smoothstep(0.6, 1.6, bv));
-    return mix(PAPER, color, 0.7);
-  }
+  ${starColor}
 
   void main() {
     float seen;
@@ -142,41 +118,6 @@ const lineFragment = /* glsl */ `
   }
 `;
 
-const labelVertex = /* glsl */ `
-  ${pointLens}
-  uniform vec2 uViewport;
-  ${place}
-  uniform vec3 uAnchor;
-  /** Centro do nome na tela (px, y para cima), calculado a cada quadro. */
-  uniform vec2 uPoint;
-  uniform vec2 uSize;
-  uniform float uShow;
-  varying vec2 vUv;
-  varying float vAlpha;
-
-  void main() {
-    float seen;
-    float gain;
-    skyPoint(uAnchor, seen, gain);
-    gl_Position = vec4((uPoint + position.xy * uSize) / uViewport * 2.0 - 1.0, 0.0, 1.0);
-    vUv = uv;
-    vAlpha = seen * uShow;
-  }
-`;
-
-const labelFragment = /* glsl */ `
-  uniform sampler2D uMap;
-  uniform vec3 uColor;
-  varying vec2 vUv;
-  varying float vAlpha;
-
-  void main() {
-    float a = texture2D(uMap, vUv).a * vAlpha;
-    if (a < 0.003) discard;
-    gl_FragColor = vec4(uColor * a, a);
-  }
-`;
-
 export type CelestialFrame = {
   time: number;
   delta: number;
@@ -200,7 +141,8 @@ export type Celestial = {
 
 /**
  * Céu real ao fundo: as estrelas do catálogo sobre o visitante, agora, olhando para o
- * alto; a rolagem desce a vista para o sul. As constelações aparecem com a pessoa parada.
+ * alto, com a Lua e os planetas; a rolagem desce a vista para o sul. As constelações (e os
+ * nomes da Lua e dos planetas) aparecem com a pessoa parada.
  */
 export function createCelestial({
   reduced,
@@ -241,6 +183,8 @@ export function createCelestial({
   let faint = 0;
   let currentTier = tier;
   const labels: { members: Vec3[]; point: THREE.Vector2 }[] = [];
+  const bodies = createSkyBodies({ shared, pixelRatio, show, figures, font, onLoad });
+  group.add(bodies.object);
 
   /** O nome logo abaixo da estrela mais baixa da figura na tela (o céu gira com a hora). */
   function placeLabels(basis: Basis, pan: number, parallax: THREE.Vector2) {
@@ -375,15 +319,17 @@ export function createCelestial({
       const basis = skyBasis(where.lat, siderealTime(frame.now + shift, where.lon), pan);
       shared.uBasis.value.set(...basis[0], ...basis[1], ...basis[2]);
       if (frame.figures > 0.001) placeLabels(basis, pan, frame.parallax);
+      figures.value = frame.figures;
+      bodies.update({ now: frame.now + shift, basis, scale: shared.uScale.value, viewport, parallax: frame.parallax });
       shared.uZenith.value.set(...zenithInView(pan));
       shared.uParallax.value.copy(frame.parallax);
       shared.uLens.value.set(frame.lens.x, viewport.y - frame.lens.y, frame.lens.radius, frame.lens.strength);
       // As estrelas chegam devagar quando os dados chegam (paradas, de uma vez).
       show.value = !loaded ? 0 : reduced ? 1 : Math.min(1, show.value + frame.delta / 1.5);
-      figures.value = frame.figures;
     },
     dispose() {
       disposed = true;
+      bodies.dispose();
       for (const item of disposables) item.dispose();
       group.clear();
     },

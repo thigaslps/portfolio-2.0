@@ -32,7 +32,7 @@ src/view/components/     peças reutilizáveis (stage, sound, cursor, smoothScro
 src/view/components/stage/stations/  um objeto 3D por arquivo (buraco negro, pilha, galáxia…)
 src/view/layouts/<seção> uma pasta por seção da página
 public/projects/         prints reais em WebP
-public/sky/              sky.json: estrelas reais e constelações (gerado)
+public/sky/              sky.json: estrelas reais e constelações (gerado); moon.webp: a Lua (NASA)
 public/earth/            night.webp: a Terra à noite (NASA, domínio público)
 scripts/                 build-sky.mjs (gera public/sky/sky.json do catálogo)
 docs/superpowers/        spec e plano do redesign
@@ -118,7 +118,12 @@ docs/superpowers/        spec e plano do redesign
   pedir localização). Parada por `IDLE_SECONDS` e só no topo da página, aparecem as
   constelações (figuras nossas em `scripts/build-sky.mjs`, nomes em português).
   `?sky-time=<data ISO>` mostra o céu de outra hora; não fixe o relógio da página no teste
-  (o GSAP para).
+  (o GSAP para). A Lua e os planetas a olho nu (Vênus, Marte, Júpiter e Saturno) ficam onde
+  estão agora (`stage/ephemeris.ts`, com teste contra eclipses e oposições reais) e são
+  desenhados em `stage/skyBodies.ts`; os nomes deles aparecem com os das constelações. A Lua é
+  uma esfera vista de frente: a textura e a luz do Sol de verdade (a fase sai disso) no quadro
+  do disco (`discFrame` em `celestialMath.ts`, com teste: a vista é espelhada, então o leste
+  dela sai do produto vetorial no catálogo). Pedaços de shader do céu em `celestialGlsl.ts`.
 - Som (`components/sound/`): sintetizado em WebAudio, sem arquivos nem biblioteca,
   desligado a cada visita; o `AudioContext` nasce no clique que liga (`soundStore`, um estado
   só para os dois botões: header do `md` para cima, menu no celular, onde o header não tem
@@ -196,7 +201,8 @@ docs/superpowers/        spec e plano do redesign
 - Céu: estrelas em cápsula que esticam com a velocidade da rolagem (as de perto), o céu
   real ao fundo (as estrelas do catálogo, com a cor pela temperatura), lente gravitacional
   do buraco negro nas duas, estrelas cadentes raras e luzes difusas bem fracas nas bordas.
-  Parado no topo, aparecem as constelações em traço fino com o nome.
+  A Lua (com a fase de agora) e os planetas no lugar de verdade, sem cintilar. Parado no
+  topo, aparecem as constelações em traço fino com o nome.
 - Um objeto 3D por seção, nítido (vidro escuro com borda acesa, linhas finas, pontos de
   luz): buraco negro (hero), balão de conversa (ChegowIA), teclas que corrigem "voce"
   (spellchecker), servidor com GET/POST/PUT/DELETE (API Kanban), quadro Kanban (Task
@@ -249,6 +255,14 @@ curadoria; repositório fora da lista não aparece.
 - Terra à noite: Black Marble 2016 (NASA Earth Observatory, domínio público), baixada à mão do
   Wikimedia Commons (`File:BlackMarble20161km.jpg`) e reduzida a 1024 x 512 com o ImageMagick
   (comando abaixo); a página só usa a cópia em `public/earth/`.
+- Lua: NASA Scientific Visualization Studio, CGI Moon Kit (Ernie Wright/USRA, Noah Petro/NASA
+  GSFC; dados LROC WAC e LOLA), material da NASA. Cor (`lroc_color_poles_1k.jpg`) e relevo
+  (`ldem_3_8bit.jpg`) baixados à mão e juntos num WebP sem perda de 256 x 128 (vermelho =
+  brilho, verde = altura; comandos abaixo). Com perda, a compressão misturava os canais e o
+  relevo ganhava degraus falsos na borda dos mares.
+- Posições da Lua e dos planetas: fórmulas, sem serviço. Planetas pelos elementos aproximados
+  do JPL (ssd.jpl.nasa.gov/planets/approx_pos.html, tabela 1) e a Lua pela fórmula de baixa
+  precisão do Astronomical Almanac.
 
 ## Comandos
 
@@ -259,6 +273,9 @@ npm test
 npm run build
 node scripts/build-sky.mjs caminho/para/bsc5.dat   # regera public/sky/sky.json
 magick BlackMarble20161km.jpg -resize 1024x512 -quality 82 -define webp:method=6 public/earth/night.webp
+magick lroc_color_poles_1k.jpg -colorspace Gray -resize 256x128 albedo.png
+magick ldem_3_8bit.jpg -colorspace Gray -resize 256x128 height.png
+magick albedo.png height.png -size 256x128 xc:black -combine -define webp:lossless=true -define webp:method=6 public/sky/moon.webp
 ```
 
 ## Decisões
@@ -354,3 +371,7 @@ magick BlackMarble20161km.jpg -resize 1024x512 -quality 82 -define webp:method=6
   em meia resolução, e só com vidro na tela (sem custo medido em 1440 nem em 2560). Cada peça
   amplia o céu em volta do próprio meio, como um bloco grosso: só com o desvio pela normal, as
   faces retas não mostravam nada (o céu atrás é escuro quase todo).
+- 2026-12-18 · Lua e planetas de verdade no céu, nas posições de agora e com a fase da Lua. A
+  Lua é desenhada com 2,6° (a de verdade tem 0,52°, uns 7 px nesta vista: um ponto sem fase
+  nem mares); o lugar e a fase continuam os de verdade. Cheia, o brilho passa do limiar do
+  bloom só um pouco (antes ela virava um disco branco sem os mares).
