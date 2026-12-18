@@ -30,7 +30,14 @@ function ScreenPrints({ media }: { media: Extract<Project["media"], { type: "scr
     <div className={mobile ? "relative pb-16 lg:pb-20 lg:pl-8" : "relative"}>
       <AppFrame title={media.url}>
         {/* Raio de baixo da moldura (rounded-xl menos a borda), para o canvas recortar igual. */}
-        <div ref={printRef} data-gl-print data-gl-radius="0 0 11 11">
+        <div
+          ref={printRef}
+          data-gl-print
+          data-gl-radius="0 0 11 11"
+          data-gl-layers={
+            desktop.layers ? JSON.stringify({ w: desktop.width, h: desktop.height, l: desktop.layers }) : undefined
+          }
+        >
           <Image
             src={desktop.src}
             alt={desktop.alt}

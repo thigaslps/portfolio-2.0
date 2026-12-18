@@ -60,7 +60,7 @@ docs/superpowers/        spec e plano do redesign
   objeto deve caber em -0,5…0,5. Cores cruas em sRGB (`ColorManagement` desligado) e luz
   somada com cor pré-multiplicada.
 - Os objetos 3D não reagem a hover: o ponteiro só inclina um pouco (os prints em WebGL são a
-  exceção: ondulam sob o mouse). No toque, a inclinação do aparelho faz o papel do ponteiro
+  exceção: ondulam sob o mouse, e os em camadas se abrem um pouco). No toque, a inclinação do aparelho faz o papel do ponteiro
   (`stage/tilt.ts`, relativa ao jeito de segurar); no iOS a permissão é pedida no primeiro
   toque na área de brincar, nunca ao abrir a página. Efeitos pontuais
   por `stageController` (`ripple`, `burst(cenaId)`, `celebrate`, `warp(direção)` no salto
@@ -97,6 +97,16 @@ docs/superpowers/        spec e plano do redesign
   (`data-gl-radius` = raios dos cantos em px, ordem do CSS). Só com mouse e sem movimento
   reduzido; são desenhados depois do pós-processamento, e a imagem do DOM só some
   (`data-gl="on"`) depois do primeiro quadro no canvas, se o shader compilou.
+- Print em camadas (vista explodida): `layers` na imagem do projeto (`[x, y, largura, altura,
+  raio, nível]` em px da imagem, nível 1 a 3) vira `data-gl-layers`. O pai de cada camada é a
+  menor de nível mais baixo que a contém (`stage/printLayers.ts`, com teste; no máximo 12
+  filhos por camada). Camada que passa da borda de outra mais baixa invalida o print (ele fica
+  plano): o pedaço dentro dela apareceria duas vezes; o teste confere as dos projetos. O
+  desenho fica em `stage/layeredPrint.ts`: um plano por camada com a mesma textura, o vão
+  que ela deixa na cor do fundo em volta (lida da imagem) e a sombra. A montagem é função da
+  posição do print na tela, encolhida para caber na moldura em perspectiva (a moldura recorta,
+  nunca atrás do texto); pronto já na tela, fica montado até sair dela. Montado, sai igual ao
+  print plano: confira pixel a pixel na mesma rolagem ao mexer.
 - Cursor próprio (`cursor/Cursor.tsx`) só com mouse e sem movimento reduzido; as regras de
   área de brincar e do tempo de segurar ficam em `stage/interaction.ts`, usadas pelos dois.
 - `?stage-quality=high|low` força a qualidade do palco (útil no teste headless).
@@ -187,12 +197,16 @@ docs/superpowers/        spec e plano do redesign
   com um grave redondo; o Big Crunch engole o fundo e renasce num acorde inteiro. Reverberação
   longa e eco de um lado ao outro. Botão só com ícone no header; no menu do celular, por
   extenso.
+- Prints em camadas (só com mouse): o painel do ChegowIA e o quadro do Task Manager entram
+  desmontados, inclinados, com menu, cartões e botões no ar e a borda acesa; com a rolagem
+  deitam e as camadas pousam, as de cima por último, até virar o print exato. Mouse em cima
+  abre um pouco e inclina para o ponteiro.
 - Alvos de toque com no mínimo 44px; foco visível com contorno `signal`.
 
 ## Modelo de dados
 
 `CuratedProject` (repo, título, tipo, contexto, resumo, destaques, stack, objeto 3D
-(`shape`), mídia, links extras, `liveUrl`) + `GithubRepo` (html_url, homepage, language,
+(`shape`), mídia (prints com `layers` opcionais), links extras, `liveUrl`) + `GithubRepo` (html_url, homepage, language,
 topics, pushed_at, stargazers_count) → `mergeProjects()` → `Project`. A ordem é a da
 curadoria; repositório fora da lista não aparece.
 
@@ -289,3 +303,6 @@ node scripts/build-sky.mjs caminho/para/bsc5.dat   # regera public/sky/sky.json
   computador ligado, e som que toca sozinho espanta. Sintetizado (sem arquivos para baixar).
   A primeira versão (ruído filtrado na rolagem, serra subindo ao segurar) era desagradável e
   opaca: refeita com notas de uma escala só, timbre macio e espaço (reverberação e eco).
+- 2026-12-17 · Prints em camadas: a interface entra desmontada e se monta com a rolagem,
+  mostrando o print como componentes. No lugar da entrada por máscara nesses prints; só com
+  mouse, como os prints em WebGL.

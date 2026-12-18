@@ -9,6 +9,16 @@ export const palette = /* glsl */ `
   const vec3 DEEP = vec3(0.10, 0.15, 0.26);
 `;
 
+/** Distância até um retângulo com um raio por canto (x: cima-dir., y: baixo-dir., z: cima-esq., w: baixo-esq.), y para cima. */
+export const roundBox = /* glsl */ `
+  float roundBox(vec2 p, vec2 extent, vec4 r) {
+    r.xy = p.x > 0.0 ? r.xy : r.zw;
+    r.x = p.y > 0.0 ? r.x : r.y;
+    vec2 q = abs(p) - extent + r.x;
+    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r.x;
+  }
+`;
+
 /** Estrela redonda ou rastro: distância até um segmento, com borda nítida. */
 export const capsuleFragment = /* glsl */ `
   varying vec2 vLocal;

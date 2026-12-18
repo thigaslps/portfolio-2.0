@@ -1,3 +1,4 @@
+import type { PrintLayerSpec } from "@/view/components/stage/printLayers";
 import type { ProjectShapeId } from "@/view/components/stage/types";
 
 export type ProjectImage = {
@@ -6,6 +7,8 @@ export type ProjectImage = {
   width: number;
   height: number;
   device: "desktop" | "mobile";
+  /** Camadas da interface no print (vista explodida no palco), em px da imagem. */
+  layers?: PrintLayerSpec[];
 };
 
 export type ProjectLink = {

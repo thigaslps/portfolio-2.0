@@ -1,4 +1,7 @@
 import * as THREE from "three";
+import { roundBox } from "./glsl";
+import { createLayeredPrint, type LayeredPrint } from "./layeredPrint";
+import { assemblyOf, parseLayout } from "./printLayers";
 import { over } from "./sky";
 import { damp, smoothstep } from "./stations/common";
 
@@ -29,13 +32,7 @@ const fragment = /* glsl */ `
 
   const float PI = 3.14159265;
 
-  /** Retângulo com um raio por canto (x: cima-dir., y: baixo-dir., z: cima-esq., w: baixo-esq.). */
-  float roundBox(vec2 p, vec2 extent, vec4 r) {
-    r.xy = p.x > 0.0 ? r.xy : r.zw;
-    r.x = p.y > 0.0 ? r.x : r.y;
-    vec2 q = abs(p) - extent + r.x;
-    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r.x;
-  }
+  ${roundBox}
 
   void main() {
     float d = roundBox((vUv - 0.5) * uSize, uSize * 0.5, uRadius);
@@ -94,11 +91,21 @@ type Live = {
   element: HTMLElement;
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> | null;
   uniforms: Uniforms | null;
+  /** Print com `data-gl-layers`: desenhado em camadas, que fazem a entrada no lugar da máscara. */
+  layered: LayeredPrint | null;
+  texture: THREE.Texture | null;
   loading: boolean;
   /** A imagem não decodificou: fica a do DOM, sem tentar de novo a cada quadro. */
   failed: boolean;
   /** -1 = ainda não entrou; 0 a 1 = entrando; a entrada só toca se o print estava pronto antes. */
   reveal: number;
+  /**
+   * Print em camadas que já estava na tela no primeiro quadro: fica montado até a posição
+   * montá-lo sozinha ou ele sair da tela de vez. `null` = ainda não desenhado.
+   */
+  hold: boolean | null;
+  /** Segundos seguidos fora da tela (o salto da página ao recarregar dura um instante). */
+  away: number;
 };
 
 /** O programa do material compilou (o three guarda o diagnóstico só quando há erro). */
@@ -132,6 +139,7 @@ export function createPrints(renderer: THREE.WebGLRenderer, camera: THREE.Camera
   const geometry = new THREE.PlaneGeometry(1, 1);
   const lives = new Map<HTMLElement, Live>();
   const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+  const bufferSize = new THREE.Vector2();
   let disposed = false;
   // Driver que recusou o shader: os prints saem do palco e a imagem do DOM fica.
   let broken = false;
@@ -157,6 +165,16 @@ export function createPrints(renderer: THREE.WebGLRenderer, camera: THREE.Camera
         texture.needsUpdate = true;
         // Sobe a textura agora, e não no primeiro quadro em que aparece.
         renderer.initTexture(texture);
+        live.texture = texture;
+        const layout = parseLayout(live.element.dataset.glLayers);
+        if (layout) {
+          const layered = createLayeredPrint(texture, source, layout, geometry, radiusOf(live.element));
+          layered.object.visible = false;
+          scene.add(layered.object);
+          live.layered = layered;
+          live.hold = null;
+          return;
+        }
         const uniforms: Uniforms = {
           uMap: { value: texture },
           uSize: { value: new THREE.Vector2(1, 1) },
@@ -187,12 +205,19 @@ export function createPrints(renderer: THREE.WebGLRenderer, camera: THREE.Camera
 
   function drop(live: Live) {
     delete live.element.dataset.gl;
-    if (!live.mesh) return;
-    scene.remove(live.mesh);
-    live.uniforms?.uMap.value?.dispose();
-    live.mesh.material.dispose();
-    live.mesh = null;
-    live.uniforms = null;
+    if (live.mesh) {
+      scene.remove(live.mesh);
+      live.mesh.material.dispose();
+      live.mesh = null;
+      live.uniforms = null;
+    }
+    if (live.layered) {
+      scene.remove(live.layered.object);
+      live.layered.dispose();
+      live.layered = null;
+    }
+    live.texture?.dispose();
+    live.texture = null;
   }
 
   return {
@@ -206,22 +231,55 @@ export function createPrints(renderer: THREE.WebGLRenderer, camera: THREE.Camera
       }
 
       const { width, height } = frame.viewport;
+      const layeredFrame = { ...frame, buffer: renderer.getDrawingBufferSize(bufferSize), distance: camera.position.z };
       for (const element of elements) {
         let live = lives.get(element);
         if (!live) {
-          live = { element, mesh: null, uniforms: null, loading: false, failed: false, reveal: 1 };
+          live = {
+            element,
+            mesh: null,
+            uniforms: null,
+            layered: null,
+            texture: null,
+            loading: false,
+            failed: false,
+            reveal: 1,
+            hold: null,
+            away: 0,
+          };
           lives.set(element, live);
         }
         const rect = element.getBoundingClientRect();
         const near = rect.bottom > -height && rect.top < height * 2.5 && rect.width > 0;
-        if (near && !live.mesh && !live.loading && !live.failed) load(live);
+        if (near && !live.mesh && !live.layered && !live.loading && !live.failed) load(live);
+        const visible = rect.bottom > 0 && rect.top < height && rect.width > 0;
+        const inside =
+          frame.pointer.x >= rect.left &&
+          frame.pointer.x <= rect.right &&
+          frame.pointer.y >= rect.top &&
+          frame.pointer.y <= rect.bottom;
+        const hovered = inside && frame.hovered !== null && element.contains(frame.hovered);
+
+        if (live.layered) {
+          // No primeiro quadro, já na tela e com a imagem do DOM ali, desmontar seria um salto:
+          // fica montado, e a montagem vale na próxima entrada.
+          live.hold ??= visible && rect.top <= height * 0.9;
+          live.away = visible ? 0 : live.away + frame.delta;
+          if (live.away > 0.3 || assemblyOf(rect.top + rect.height / 2, height) >= 1) live.hold = false;
+          live.layered.object.visible = visible;
+          // Fora da tela, o mouse não está em cima.
+          if (visible) live.layered.update(rect, layeredFrame, hovered, live.hold);
+          else live.layered.leave();
+          continue;
+        }
         const mesh = live.mesh;
         const uniforms = live.uniforms;
         if (!mesh || !uniforms) continue;
-
-        const visible = rect.bottom > 0 && rect.top < height && rect.width > 0;
         mesh.visible = visible;
-        if (!visible) continue;
+        if (!visible) {
+          uniforms.uHover.value = 0;
+          continue;
+        }
         mesh.position.set(rect.left + rect.width / 2 - width / 2, height / 2 - (rect.top + rect.height / 2), 0);
         mesh.scale.set(rect.width, rect.height, 1);
 
@@ -229,12 +287,6 @@ export function createPrints(renderer: THREE.WebGLRenderer, camera: THREE.Camera
         if (live.reveal >= 0 && live.reveal < 1) live.reveal = Math.min(1, live.reveal + frame.delta / 1.3);
         uniforms.uReveal.value = live.reveal < 0 ? 0 : smoothstep(0, 1, live.reveal);
 
-        const inside =
-          frame.pointer.x >= rect.left &&
-          frame.pointer.x <= rect.right &&
-          frame.pointer.y >= rect.top &&
-          frame.pointer.y <= rect.bottom;
-        const hovered = inside && frame.hovered !== null && element.contains(frame.hovered);
         uniforms.uHover.value = damp(uniforms.uHover.value, hovered ? 1 : 0, 5, frame.delta);
         if (inside) {
           const u = (frame.pointer.x - rect.left) / rect.width;
@@ -259,8 +311,10 @@ export function createPrints(renderer: THREE.WebGLRenderer, camera: THREE.Camera
       renderer.autoClear = autoClear;
       // Só agora a imagem do DOM pode sumir: a do canvas já está na tela.
       for (const live of lives.values()) {
-        if (!live.mesh?.visible || live.element.dataset.gl === "on") continue;
-        if (!compiled(renderer, live.mesh.material)) {
+        const shown = live.mesh ?? live.layered?.object;
+        const material = live.mesh?.material ?? live.layered?.material;
+        if (!shown?.visible || !material || live.element.dataset.gl === "on") continue;
+        if (!compiled(renderer, material)) {
           broken = true;
           for (const other of lives.values()) drop(other);
           lives.clear();
