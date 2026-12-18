@@ -78,6 +78,8 @@ const starVertex = /* glsl */ `
   void main() {
     vec3 head = starAt(uTravel, uLift);
     vec3 tail = head - vec3(0.0, uLiftStreak, uStreak);
+    // No salto para cima o rastro vem para a câmera; passando dela, a projeção se inverteria.
+    tail.z = min(tail.z, max(head.z, cameraPosition.z * 0.9));
     float gain;
     float ignored;
     vec2 p1 = lens(toScreen(head), gain);
