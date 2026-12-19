@@ -82,7 +82,7 @@ export default function Topbar() {
             <span className="text-signal">.</span>
           </a>
 
-          <ul className="hidden items-center gap-8 md:flex">
+          <ul className="hidden items-center gap-6 md:flex lg:gap-8">
             {navLinks.map((link) => (
               <li key={link.id}>
                 <a

@@ -1,4 +1,4 @@
-import { CAP_MEASURE, MIN_FPS, capFps } from "./frameRate";
+import { CAP_MEASURE, MIN_CAP, capFps } from "./frameRate";
 
 /**
  * Duas versões da mesma página: a 3D (`/`, com o palco WebGL) e a leve (`/leve`, sem WebGL).
@@ -19,7 +19,8 @@ type GateConfig = {
   reasonKey: string;
   litePath: string;
   event: string;
-  minFps: number;
+  /** Teto de tela abaixo do qual vai para a leve (`MIN_CAP`). */
+  minCap: number;
   /** Quantos intervalos medir, e o tempo máximo para isso (ms). */
   frames: number;
   maxMs: number;
@@ -41,6 +42,13 @@ function versionGate(config: GateConfig, fpsOf: (intervals: number[]) => number)
     } catch {}
     location.replace(config.litePath + location.hash);
   };
+
+  // Robô (buscador, Lighthouse, prévia de link) vê a 3D sem medida: o ritmo dele não é o de
+  // quem visita, e a página não pode ficar escondida para ele.
+  if (/bot|crawl|spider|lighthouse|preview/i.test(navigator.userAgent)) {
+    root.dataset.gate = "3d";
+    return;
+  }
 
   let choice: string | null = null;
   try {
@@ -67,7 +75,12 @@ function versionGate(config: GateConfig, fpsOf: (intervals: number[]) => number)
     }
     // Poucos quadros no tempo todo é tarefa longa no meio (hidratação, script carregando), não
     // o teto da tela: abre a 3D e o vigia dela decide com o palco rodando.
-    if (intervals.length >= config.minFrames && fpsOf(intervals) < config.minFps) return leave("fps");
+    if (intervals.length >= config.minFrames) {
+      const cap = fpsOf(intervals);
+      if (cap < config.minCap) return leave("fps");
+      // O vigia ajusta a marca a telas de 48 ou 50 Hz (`guardBar`).
+      if (isFinite(cap)) root.dataset.gateCap = String(Math.round(cap));
+    }
     root.dataset.gate = "3d";
     // Passou na medida: o palco roda vigiado (a medida do começo não vê o peso do 3D).
     root.dataset.gateWatch = "on";
@@ -83,7 +96,7 @@ export function gateScript(): string {
     reasonKey: REASON_KEY,
     litePath: LITE_PATH,
     event: GATE_EVENT,
-    minFps: MIN_FPS,
+    minCap: MIN_CAP,
     ...CAP_MEASURE,
   };
   return `(${versionGate.toString()})(${JSON.stringify(config)}, ${capFps.toString()})`;
@@ -104,8 +117,8 @@ export function isWatched(): boolean {
 const PHONE_MAX = 600;
 
 /**
- * Celular: lento, vai direto para a leve (a qualidade de baixo nele fica borrada). Computador e
- * tablet tentam antes a qualidade logo abaixo, quase igual de ver.
+ * Celular: lento, vai direto para a leve (a qualidade de baixo nele fica borrada). Fora dele a 3D
+ * tenta antes um degrau de qualidade, quando há um que não muda a cara (`stepDownQuality`).
  */
 export function isPhone(): boolean {
   return matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < PHONE_MAX;

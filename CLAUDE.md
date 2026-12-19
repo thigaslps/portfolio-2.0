@@ -206,24 +206,27 @@ docs/superpowers/        spec e plano do redesign
   repositório é derivada do nome.
 - Versão leve x 3D (`lib/siteVersion.ts`): um script no `<head>` de `/` (`gateScript()`,
   função serializada com `toString`, então `capFps` não pode usar nada de fora) decide antes
-  de pintar, em qualquer aparelho (quem escolheu a 3D na visita pula a medida). A página fica
-  com `data-gate="medindo"` (escondida), mede uns 20
-  quadros (no máximo 0,7 s) e, abaixo de `MIN_FPS` pelo quartil dos intervalos (o teto da
-  tela, que não liga para um tranco do carregamento), vai para `/leve` com
-  `location.replace`. Com menos de 8 intervalos no tempo (tarefa longa no meio, como a
+  de pintar, em qualquer aparelho (quem escolheu a 3D na visita e robôs, pelo user agent,
+  pulam a medida). A página fica com `data-gate="medindo"` (escondida), mede uns 20 quadros
+  (no máximo 0,7 s) e, abaixo de `MIN_CAP` (45) pelo quartil dos intervalos (o teto da tela,
+  que não liga para um tranco do carregamento), vai para `/leve` com `location.replace`. Telas
+  de 48 e 50 Hz passam (é o teto delas), e o teto medido fica em `data-gate-cap`. Relógio
+  arredondado (intervalos de 0 ms, Firefox com resistFingerprinting) mede pelo tempo todo. Com menos de 8 intervalos no tempo (tarefa longa no meio, como a
   hidratação) a medida não vale e a 3D abre vigiada: num celular de 60, um tranco de 0,8 s
   mandava para a leve. Passou: `data-gate="3d"`, `data-gate-watch="on"` e o evento
   `portfolio:gate`. Quem depende da medida espera `whenGateOpen()` (o palco, o tempo da
   abertura do hero, o `FrameGuard`): a hidratação pode vir antes do fim dela.
 - `FrameGuard` vigia todo aparelho que passou: depois do primeiro quadro do palco (sem prazo:
   em rede lenta ele demora, e sem vigia o 3D lento ficaria sem saída) e 0,8 s de aquecimento,
-  janelas de 2 s com a média sem os 5% piores (1 s se ficar abaixo da metade do mínimo). A
-  regra é `guardStep` (`lib/frameRate.ts`, com teste): abaixo de `MIN_FPS` na primeira janela
-  ou em duas seguidas depois, reprova. Reprovado perto do mínimo (80% dele), o computador e o
-  tablet descem um degrau de qualidade uma vez (`stageController.stepDownQuality()`: do 0 para
-  o 1, que mantém bloom e antisserrilhado) e a medida recomeça; o celular (`isPhone()`: toque e
-  menor lado abaixo de 600px), ou quem já desceu, troca para a leve na seção em que a pessoa
-  está. Vigiado, o palco não baixa a qualidade sozinho (`adaptive: false`); só quem escolheu a
+  janelas de 2 s (`windowFps`: a média sem os 5% piores; com menos de 20 quadros, a mediana,
+  para uma pausa sozinha não reprovar; nunca com menos de 3). Abaixo da metade da marca, fecha
+  em 1 s. A marca é `guardBar` (`MIN_FPS`, ou 95% do teto numa tela de 48 ou 50 Hz) e a regra é
+  `guardStep` (`lib/frameRate.ts`, com teste): abaixo dela na primeira janela ou em duas
+  seguidas depois, reprova. Reprovado perto dela (80%), fora do celular a 3D desce um degrau de
+  qualidade uma vez, se houver um que não muda a cara (`stageController.stepDownQuality()`: só
+  do 0 para o 1, que mantém bloom e antisserrilhado; tablet e máquina de até 4 núcleos já
+  começam no 1 e não têm), e a medida recomeça; o celular (`isPhone()`: toque e menor lado
+  abaixo de 600px), ou quem não desceu, troca para a leve na seção em que a pessoa está. Vigiado, o palco não baixa a qualidade sozinho (`adaptive: false`); só quem escolheu a
   3D fica com a queda automática antiga. O último ritmo medido fica em `data-gate-fps`.
 - A escolha (botão ou automática) fica no `sessionStorage` (`portfolio-versao`), só nesta
   visita; `portfolio-versao-motivo = "fps"` faz a leve mostrar o aviso uma vez. Troca sempre
@@ -473,8 +476,10 @@ magick albedo.png height.png -size 256x128 xc:black -combine -define webp:lossle
   tela baixa (o texto da camada do deploy era cortado).
 - 2026-12-19 · A troca automática para a leve vale para qualquer aparelho abaixo de 60 quadros,
   não só para o celular: a 3D travando num notebook fraco passa a impressão errada. Antes de
-  trocar, computador e tablet tentam um degrau de qualidade que não muda a cara (placa de vídeo
-  integrada perto do limite fica na 3D). Custo: a medida antes de pintar deixa a página escura
+  trocar, o computador que começa na qualidade de cima tenta um degrau que não muda a cara
+  (placa de vídeo integrada perto do limite fica na 3D); tablet e máquina de até 4 núcleos já
+  começam um degrau abaixo, e o seguinte tira o bloom, então vão direto. Telas de 48 e 50 Hz
+  ficam na 3D (rodam no teto delas) e robôs não são medidos. Custo: a medida antes de pintar deixa a página escura
   uns 0,3 s na primeira visita da aba, e um computador lento ainda vê a 3D alguns segundos (sem
   GPU, uns 8 s do começo; antes ficava na 3D a 1 quadro por segundo). Junto, o seletor 3D / Leve
   no header das duas versões: a troca só existia no rodapé e no menu do celular.
