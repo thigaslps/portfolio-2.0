@@ -1,54 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { stackLayers } from "@/data/stack";
 import { ScrollTrigger, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
 import { useStageScene, visibleSlot } from "@/view/components/stage/useStageScene";
 import ArrivalTime from "./ArrivalTime";
-
-type Layer = {
-  label: string;
-  title: string;
-  text: string;
-  stack: string[];
-  /** Mostra quanto esta página levou para chegar (medido no navegador). */
-  arrival?: boolean;
-};
-
-const LAYERS: Layer[] = [
-  {
-    label: "Interface",
-    title: "Telas rápidas, acessíveis e fáceis de mudar",
-    text: "Painéis, lojas e páginas públicas com renderização no servidor, SEO técnico e componentes que se reaproveitam.",
-    stack: ["Next.js", "React", "Vue", "TypeScript", "Tailwind CSS", "Sass", "GSAP"],
-  },
-  {
-    label: "API",
-    title: "Regras de negócio em módulos com fronteira clara",
-    text: "REST e tempo real com autenticação JWT, permissões por papel e integrações externas atrás de interfaces.",
-    stack: ["Node.js", "NestJS", "Java", "Spring Boot", "PHP", "Socket.io"],
-  },
-  {
-    label: "Dados",
-    title: "Modelagem relacional com isolamento por empresa",
-    text: "Schemas versionados em migrations e o tenant aplicado no próprio ORM, para nenhuma consulta cruzar dados de clientes.",
-    stack: ["MySQL", "PostgreSQL", "Prisma", "Spring Data JPA"],
-  },
-  {
-    label: "Deploy",
-    title: "Do container local até o ar",
-    text: "Ambiente local em Docker, deploy na Vercel e no Render, e cuidado com performance e SEO técnico depois do lançamento.",
-    stack: ["Docker", "Vercel", "Render", "Git"],
-    arrival: true,
-  },
-];
 
 /** Quantas telas de rolagem a seção fica presa (uma camada a cada 3/4 de tela). */
 const PIN_SCREENS = 3;
 
 /** Posição contínua da camada (0 a 4) para um topo de seção na tela (mesma conta do pin). */
 function layerPosition(top: number): number {
-  return gsap.utils.clamp(0, 0.9999, -top / (window.innerHeight * PIN_SCREENS)) * LAYERS.length;
+  return gsap.utils.clamp(0, 0.9999, -top / (window.innerHeight * PIN_SCREENS)) * stackLayers.length;
 }
 
 export default function FullStack() {
@@ -84,12 +48,12 @@ export default function FullStack() {
         pin: pinRef.current,
         anticipatePin: 1,
         onUpdate: (self) => {
-          const position = self.progress * LAYERS.length;
+          const position = self.progress * stackLayers.length;
           bars.forEach((bar, index) => {
             gsap.set(bar, { scaleX: gsap.utils.clamp(0, 1, position - index) });
           });
 
-          const step = Math.min(LAYERS.length - 1, Math.floor(position));
+          const step = Math.min(stackLayers.length - 1, Math.floor(position));
           if (step !== activeRef.current) {
             activeRef.current = step;
             setActive(step);
@@ -160,7 +124,7 @@ export default function FullStack() {
             </p>
 
             <ol className="mt-10 grid grid-cols-4 gap-3" aria-label="Camadas">
-              {LAYERS.map((layer, index) => (
+              {stackLayers.map((layer, index) => (
                 <li key={layer.label} className="flex flex-col gap-2">
                   <span
                     className={`font-mono text-xs transition-colors duration-300 ${
@@ -184,7 +148,7 @@ export default function FullStack() {
             <div ref={bandRef} aria-hidden="true" className="mt-6 h-[clamp(9rem,26svh,17rem)] lg:hidden" />
 
             <div className={pinned ? "relative mt-6 min-h-[15rem] lg:mt-10 lg:min-h-[17rem]" : "mt-10 flex flex-col gap-12"}>
-              {LAYERS.map((layer, index) => (
+              {stackLayers.map((layer, index) => (
                 <article
                   key={layer.label}
                   data-layer-panel

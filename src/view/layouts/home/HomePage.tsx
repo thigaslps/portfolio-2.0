@@ -332,9 +332,7 @@ export default function HomePage() {
               data-reveal
               className="max-w-[34rem] text-lg leading-relaxed text-paper/90 md:col-span-12 md:text-xl lg:col-span-5"
             >
-              Construo produtos web de ponta a ponta: interface, API, banco e deploy.
-              Hoje desenvolvo na ForeLegal e na Simplex Analytics, e mantenho o
-              ChegowIA, meu SaaS para restaurantes.
+              {profile.intro}
             </p>
             <div
               data-enter

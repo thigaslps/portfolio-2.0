@@ -2,13 +2,14 @@
 
 import Image from "next/image";
 import { useRef } from "react";
+import { profile } from "@/data/profile";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { useScrambleIn } from "@/view/components/motion/useScrambleIn";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
 import Glint from "@/view/components/stage/Glint";
 import { useStageScene } from "@/view/components/stage/useStageScene";
 
-const FACTS = [{ term: "Base", detail: "TypeScript, Next.js, NestJS, MySQL e PostgreSQL" }];
+const FACTS = [{ term: "Base", detail: profile.base }];
 
 export default function About() {
   const rootRef = useRef<HTMLElement>(null);
@@ -87,16 +88,9 @@ export default function About() {
             Sobre <span className="font-serif font-normal italic tracking-[-0.02em]">mim</span>
           </h2>
           <div className="mt-8 flex flex-col gap-5 text-lg leading-relaxed text-paper/85">
-            <p>
-              Sou o Thiago, desenvolvedor full stack. Trabalho com TypeScript de ponta a ponta:
-              Next.js, React e Vue na interface, Node.js e NestJS na API, e PHP ou Java quando o
-              projeto pede.
-            </p>
-            <p>
-              Meu foco é entregar a funcionalidade inteira: modelar o banco, escrever a regra de
-              negócio, montar a tela e acompanhar até o deploy. Foi assim que construí o ChegowIA,
-              do zero.
-            </p>
+            {profile.about.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
           </div>
 
           <dl data-facts className="mt-10 grid grid-cols-1 gap-x-6 gap-y-5 border-t border-line pt-8 sm:grid-cols-2">

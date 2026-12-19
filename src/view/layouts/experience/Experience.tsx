@@ -1,30 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { experiences } from "@/data/experience";
 import { ScrollTrigger, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { useSplitReveal } from "@/view/components/motion/useSplitReveal";
 import { useStageScene } from "@/view/components/stage/useStageScene";
-
-const EXPERIENCES = [
-  {
-    company: "Simplex Analytics",
-    role: "Desenvolvedor full stack · SEO",
-    period: "fev. 2026 - atual",
-    text: "Desenvolvimento web, melhorias técnicas de SEO e suporte a produtos digitais orientados por dados.",
-  },
-  {
-    company: "ForeLegal",
-    role: "Desenvolvedor full stack",
-    period: "out. 2024 - atual",
-    text: "Interfaces, APIs e funcionalidades de um produto jurídico, com foco em consistência e evolução contínua.",
-  },
-  {
-    company: "X Software House",
-    role: "Desenvolvedor full stack",
-    period: "ago. 2024 - nov. 2024",
-    text: "Projetos sob demanda, integração entre front-end e back-end e entregas com prazo definido.",
-  },
-];
 
 export default function Experience() {
   const rootRef = useRef<HTMLElement>(null);
@@ -149,7 +129,7 @@ export default function Experience() {
           ) : null}
 
           <ol ref={listRef} className="flex flex-col gap-16 pl-12 sm:pl-16">
-            {EXPERIENCES.map((job) => (
+            {experiences.map((job) => (
               <li key={job.company} data-job className="grid gap-3">
                 <p data-period={job.period} className="font-mono text-sm text-signal">
                   {job.period}
