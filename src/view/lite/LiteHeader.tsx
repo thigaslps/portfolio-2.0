@@ -5,7 +5,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCube } from "@fortawesome/free-solid-svg-icons";
 import { navLinks } from "@/data/profile";
 import VersionSwitch from "@/view/components/version/VersionSwitch";
-import { liteLenis } from "./liteScroll";
+import { liteLenis, useLiteScroll } from "./liteScroll";
 
 /** Cabeçalho da versão leve: marca do portfólio antigo, links, a troca para a 3D e o menu. */
 export default function LiteHeader() {
@@ -14,6 +14,12 @@ export default function LiteHeader() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState<string | null>(null);
+  const openRef = useRef(false);
+
+  // No toque o Lenis nasce depois da medida de quadros (até 0,7 s): com o menu já aberto, para.
+  useLiteScroll(({ lenis }) => {
+    if (openRef.current) lenis?.stop();
+  });
 
   // Fundo depois do topo. Um quadro por vez e sem esconder ao descer: nada roda na rolagem.
   useEffect(() => {
@@ -64,6 +70,7 @@ export default function LiteHeader() {
   }, [open]);
 
   useEffect(() => {
+    openRef.current = open;
     if (open) liteLenis()?.stop();
     else liteLenis()?.start();
     document.body.style.overflow = open ? "hidden" : "";

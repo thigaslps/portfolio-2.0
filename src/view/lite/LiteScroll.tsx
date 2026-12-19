@@ -68,8 +68,11 @@ export default function LiteScroll() {
     }
 
     const goTo = (target: HTMLElement, immediate = false) => {
-      if (lenis) lenis.scrollTo(target, { immediate, force: true, duration: 1.2 });
-      else target.scrollIntoView({ block: "start" });
+      if (lenis) {
+        // Pelo menu, o Lenis está parado: o `start()` do menu fechando, depois, cancelaria a ida.
+        lenis.start();
+        lenis.scrollTo(target, { immediate, force: true, duration: 1.2 });
+      } else target.scrollIntoView({ block: "start" });
       target.focus({ preventScroll: true });
       history.replaceState(null, "", `#${target.id}`);
     };
