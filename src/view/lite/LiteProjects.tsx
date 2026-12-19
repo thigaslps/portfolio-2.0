@@ -1,28 +1,12 @@
 import Image from "next/image";
-import type { ReactNode } from "react";
 import type { Project, ProjectMedia } from "@/types/project";
 import ArrowIcon from "@/view/components/icons/ArrowIcon";
 import { projectFacts } from "@/view/layouts/projects/ProjectMeta";
+import LiteFrame from "./LiteFrame";
+import LiteSpellDemo from "./LiteSpellDemo";
 
 /** Destaques por projeto: no celular, cinco viravam uma parede de texto. */
 const HIGHLIGHTS = 3;
-
-/** Moldura de janela, como a da versão 3D, nas cores da leve. */
-function Frame({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="relative w-full overflow-hidden rounded-xl border border-lite-seam bg-lite-night-2 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]">
-      <div className="flex h-8 items-center gap-3 border-b border-lite-seam px-3.5">
-        <span className="flex gap-1.5" aria-hidden="true">
-          <span className="h-2 w-2 rounded-full bg-lite-sand/20" />
-          <span className="h-2 w-2 rounded-full bg-lite-sand/20" />
-          <span className="h-2 w-2 rounded-full bg-lite-sand/20" />
-        </span>
-        <span className="truncate font-mono text-[0.68rem] text-lite-dust">{title}</span>
-      </div>
-      {children}
-    </div>
-  );
-}
 
 function Screens({ media }: { media: Extract<ProjectMedia, { type: "screens" }> }) {
   const desktop = media.images.find((image) => image.device === "desktop") ?? media.images[0];
@@ -31,7 +15,7 @@ function Screens({ media }: { media: Extract<ProjectMedia, { type: "screens" }> 
 
   return (
     <div className={`relative w-full ${mobile ? "pb-12 sm:pb-16" : ""}`}>
-      <Frame title={media.url}>
+      <LiteFrame title={media.url}>
         <div className="overflow-hidden">
           <Image
             src={desktop.src}
@@ -42,7 +26,7 @@ function Screens({ media }: { media: Extract<ProjectMedia, { type: "screens" }> 
             className="block h-auto w-full transition-transform duration-700 ease-brand group-hover:scale-[1.025]"
           />
         </div>
-      </Frame>
+      </LiteFrame>
       {mobile ? (
         <div className="absolute bottom-0 right-3 w-[31%] max-w-[210px] rounded-[1.6rem] border border-lite-seam bg-lite-night p-1.5 shadow-[0_30px_70px_-25px_rgba(0,0,0,0.95)] sm:right-6">
           <div className="overflow-hidden rounded-[1.2rem]">
@@ -61,29 +45,6 @@ function Screens({ media }: { media: Extract<ProjectMedia, { type: "screens" }> 
   );
 }
 
-/** A correção da biblioteca, parada: o que foi digitado e o que ficou depois do espaço. */
-function SpellExample() {
-  const fixed = "text-lite-amber underline decoration-lite-amber/50 decoration-2 underline-offset-[6px]";
-  return (
-    <Frame title="spellchecker-real-time">
-      <div className="flex flex-col gap-6 p-5 sm:p-8">
-        <div>
-          <p className="text-sm text-lite-dust">Digitado</p>
-          <p className="mt-2 text-xl text-lite-sand/55 sm:text-2xl">voce nao precisa de acentuacao aqui</p>
-        </div>
-        <div className="h-px bg-lite-seam" />
-        <div>
-          <p className="text-sm text-lite-dust">Corrigido a cada espaço, sem API</p>
-          <p className="mt-2 text-xl leading-relaxed sm:text-2xl">
-            <span className={fixed}>você</span> <span className={fixed}>não</span> precisa de{" "}
-            <span className={fixed}>acentuação</span> aqui
-          </p>
-        </div>
-      </div>
-    </Frame>
-  );
-}
-
 const METHOD_COLORS = {
   GET: "text-sky-300",
   POST: "text-emerald-300",
@@ -94,7 +55,7 @@ const METHOD_COLORS = {
 /** As chamadas reais da API, como estão na versão 3D (lá elas são digitadas). */
 function Terminal({ media }: { media: Extract<ProjectMedia, { type: "terminal" }> }) {
   return (
-    <Frame title={`terminal · ${media.baseUrl}`}>
+    <LiteFrame title={`terminal · ${media.baseUrl}`}>
       <div
         role="region"
         aria-label="Exemplos de chamadas à API"
@@ -114,13 +75,13 @@ function Terminal({ media }: { media: Extract<ProjectMedia, { type: "terminal" }
           </div>
         ))}
       </div>
-    </Frame>
+    </LiteFrame>
   );
 }
 
 function Visual({ project }: { project: Project }) {
   const { media } = project;
-  if (media.type === "spellDemo") return <SpellExample />;
+  if (media.type === "spellDemo") return <LiteSpellDemo />;
   if (media.type === "terminal") return <Terminal media={media} />;
   return <Screens media={media} />;
 }
@@ -139,7 +100,12 @@ function LiteProject({ project }: { project: Project }) {
       aria-labelledby={headingId}
       className="group grid grid-cols-1 overflow-hidden rounded-[1.75rem] border border-lite-seam bg-lite-night-2 lg:grid-cols-12"
     >
-      <div className="lite-canvas flex items-center p-4 sm:p-8 lg:col-span-7 lg:p-12">
+      {/* O corretor ocupa a altura do texto ao lado (centralizado, sobrava um vão em cima e embaixo). */}
+      <div
+        className={`lite-canvas flex p-4 sm:p-8 lg:col-span-7 lg:p-12 ${
+          project.media.type === "spellDemo" ? "items-stretch" : "items-center"
+        }`}
+      >
         <Visual project={project} />
       </div>
 

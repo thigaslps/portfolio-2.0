@@ -1,109 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useSpellChecker } from "./useSpellChecker";
 
 const INPUT_ID = "spellchecker-demo";
-const SAMPLE = "voce nao precisa de acentuacao aqui, a correcao funciona sozinha ";
-
-type CheckResult = {
-  zeroDistance: string[] | null;
-  suggestionsDistance: string[] | null;
-};
-
-type Correction = { id: number; typed: string; result: string };
-
-/** A mesma regra da lib: só há troca automática quando sobra uma única opção. */
-function pickReplacement(result: CheckResult): string | null {
-  const exact = result.zeroDistance ?? [];
-  const near = result.suggestionsDistance ?? [];
-  if (exact.length === 1) return exact[0];
-  if (exact.length === 0 && near.length === 1) return near[0];
-  return null;
-}
 
 export default function SpellDemo() {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-  const lastWord = useRef("");
-  const nextId = useRef(0);
-  const typing = useRef(false);
-  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
-  const [corrections, setCorrections] = useState<Correction[]>([]);
-
-  // O dicionário (~4,7 MB) só baixa quando a demo aparece na tela.
-  useEffect(() => {
-    const root = rootRef.current;
-    const input = inputRef.current;
-    if (!root || !input) return;
-
-    const captureWord = (event: KeyboardEvent) => {
-      if (event.key !== " ") return;
-      const before = input.value.slice(0, input.selectionStart ?? input.value.length);
-      lastWord.current = before.trim().split(/\s+/).pop()?.replace(/[.,!?;:]+$/, "") ?? "";
-    };
-
-    const onResult = (result: CheckResult) => {
-      const typed = lastWord.current;
-      const replacement = pickReplacement(result);
-      if (!typed || !replacement || replacement.toLowerCase() === typed.toLowerCase()) return;
-
-      const id = nextId.current++;
-      setCorrections((list) => [{ id, typed, result: replacement }, ...list].slice(0, 5));
-    };
-
-    input.addEventListener("keydown", captureWord);
-
-    // A lib prende ouvintes no campo; ligar duas vezes no mesmo campo duplicaria as correções.
-    if (input.dataset.spellchecker === "on") {
-      setStatus("ready");
-      return () => input.removeEventListener("keydown", captureWord);
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
-        input.dataset.spellchecker = "on";
-        setStatus("loading");
-        import("spellchecker-real-time")
-          .then(({ SpellChecker }) => {
-            SpellChecker(INPUT_ID, onResult);
-            setStatus("ready");
-          })
-          .catch(() => {
-            delete input.dataset.spellchecker;
-            setStatus("error");
-          });
-      },
-      { rootMargin: "200px" },
-    );
-
-    observer.observe(root);
-    return () => {
-      observer.disconnect();
-      input.removeEventListener("keydown", captureWord);
-    };
-  }, []);
-
-  // Digita a frase de exemplo como uma pessoa: espaço dispara a correção da lib.
-  const playSample = async () => {
-    const input = inputRef.current;
-    if (!input || typing.current || status !== "ready") return;
-    typing.current = true;
-    input.value = "";
-    input.focus();
-
-    for (const char of SAMPLE) {
-      if (char === " ") {
-        input.setSelectionRange(input.value.length, input.value.length);
-        input.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
-      }
-      input.value += char;
-      input.setSelectionRange(input.value.length, input.value.length);
-      await new Promise((resolve) => setTimeout(resolve, char === " " ? 140 : 45));
-    }
-    typing.current = false;
-  };
+  const { rootRef, inputRef, status, corrections, playSample } = useSpellChecker(INPUT_ID, {
+    loadWhenVisible: true,
+  });
 
   const statusText = {
     idle: "A demo carrega quando aparece na tela.",
