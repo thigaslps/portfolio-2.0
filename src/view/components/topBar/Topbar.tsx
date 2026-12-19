@@ -34,6 +34,18 @@ export default function Topbar() {
     });
   }, { scope: headerRef });
 
+  // O menu e o botão dele somem a partir do `md` (celular deitado): aberto, travaria a página.
+  useEffect(() => {
+    if (!open) return;
+    const wide = window.matchMedia("(min-width: 768px)");
+    const onChange = () => {
+      if (wide.matches) setOpen(false);
+    };
+    onChange();
+    wide.addEventListener("change", onChange);
+    return () => wide.removeEventListener("change", onChange);
+  }, [open]);
+
   useEffect(() => {
     const smoother = ScrollSmoother.get();
     smoother?.paused(open);
