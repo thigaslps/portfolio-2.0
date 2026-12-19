@@ -41,7 +41,9 @@ export function useSpellChecker(inputId: string, { loadWhenVisible }: { loadWhen
     const input = inputRef.current;
     if (!root || !input) return;
 
+    let spaceKeyed = false;
     const captureWord = (event: KeyboardEvent) => {
+      spaceKeyed = event.key === " ";
       if (event.key !== " ") return;
       const before = input.value.slice(0, input.selectionStart ?? input.value.length);
       lastWord.current = before.trim().split(/\s+/).pop()?.replace(/[.,!?;:]+$/, "") ?? "";
@@ -56,12 +58,37 @@ export function useSpellChecker(inputId: string, { loadWhenVisible }: { loadWhen
       setCorrections((list) => [{ id, typed, result: replacement }, ...list].slice(0, 5));
     };
 
+    // Teclado virtual do Android (Gboard) manda `keydown` com `key: "Unidentified"`, e a lib só
+    // corrige no `keydown` do espaço. Espaço que chegou só pelo `input`: tira, repassa o
+    // `keydown` (como no exemplo) e põe de volta depois da palavra, já trocada ou não.
+    const onInput = (event: Event) => {
+      const keyed = spaceKeyed;
+      spaceKeyed = false;
+      const { inputType, isComposing } = event as InputEvent;
+      if (keyed || isComposing || !inputType?.startsWith("insert") || input.dataset.spellchecker !== "on") return;
+      const caret = input.selectionStart ?? 0;
+      const wordEnded = input.value[caret - 1] === " " && /\S/.test(input.value[caret - 2] ?? "");
+      if (caret !== input.selectionEnd || !wordEnded) return;
+
+      input.value = input.value.slice(0, caret - 1) + input.value.slice(caret);
+      input.setSelectionRange(caret - 1, caret - 1);
+      const before = input.value.length;
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+      const end = caret - 1 + (input.value.length - before);
+      input.value = input.value.slice(0, end) + " " + input.value.slice(end);
+      input.setSelectionRange(end + 1, end + 1);
+    };
+
     input.addEventListener("keydown", captureWord);
+    input.addEventListener("input", onInput);
 
     // A lib prende ouvintes no campo; ligar duas vezes no mesmo campo duplicaria as correções.
     if (input.dataset.spellchecker === "on") {
       setStatus("ready");
-      return () => input.removeEventListener("keydown", captureWord);
+      return () => {
+        input.removeEventListener("keydown", captureWord);
+        input.removeEventListener("input", onInput);
+      };
     }
 
     const load = () => {
@@ -96,6 +123,7 @@ export function useSpellChecker(inputId: string, { loadWhenVisible }: { loadWhen
       observer?.disconnect();
       loadRef.current = () => {};
       input.removeEventListener("keydown", captureWord);
+      input.removeEventListener("input", onInput);
     };
   }, [inputId, loadWhenVisible]);
 
