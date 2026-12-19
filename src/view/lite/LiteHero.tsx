@@ -4,11 +4,18 @@ import Image from "next/image";
 import { useRef } from "react";
 import { profile } from "@/data/profile";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
+import { useLiteScroll } from "./liteScroll";
 import ArrowIcon from "@/view/components/icons/ArrowIcon";
+
+/** Na saída do hero, quanto o nome fica para trás e a foto adianta (fração da altura da tela). */
+const NAME_LAG = 0.16;
+const PHOTO_LEAD = 0.07;
 
 /**
  * Hero da versão leve: o nome em Anton enorme e a foto inteira, em cor (no antigo ela ficava
- * apagada atrás de um degradê). A entrada toca uma vez, só com transform e opacity.
+ * apagada atrás de um degradê). A entrada toca uma vez, só com transform e opacity. Com a
+ * rolagem suave e lado a lado (lg), nome e foto saem em velocidades diferentes; empilhados no
+ * celular, o nome desceria sobre a foto.
  */
 export default function LiteHero() {
   const rootRef = useRef<HTMLElement>(null);
@@ -34,6 +41,26 @@ export default function LiteHero() {
     },
     { scope: rootRef },
   );
+
+  useLiteScroll(({ smooth }) => {
+    const root = rootRef.current;
+    if (!smooth || !root) return;
+    const media = gsap.matchMedia();
+    media.add("(min-width: 1024px)", () => {
+      const scrollTrigger = { trigger: root, start: "top top", end: "bottom top", scrub: true };
+      gsap.to(root.querySelector("[data-name]"), {
+        y: () => window.innerHeight * NAME_LAG,
+        ease: "none",
+        scrollTrigger,
+      });
+      gsap.to(root.querySelector("[data-photo]"), {
+        y: () => -window.innerHeight * PHOTO_LEAD,
+        ease: "none",
+        scrollTrigger: { ...scrollTrigger },
+      });
+    });
+    return () => media.revert();
+  });
 
   return (
     <section

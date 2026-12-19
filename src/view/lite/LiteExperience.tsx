@@ -12,7 +12,7 @@ export default function LiteExperience() {
       <div className="wrap">
         <header className="grid grid-cols-1 items-end gap-6 md:grid-cols-12">
           <h2
-            id="experiencia-titulo"
+            id="experiencia-titulo" data-lite-title
             className="font-display text-[clamp(3.25rem,10vw,8rem)] uppercase leading-[0.92] md:col-span-7"
           >
             Experiência

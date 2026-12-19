@@ -206,7 +206,7 @@ export default function LiteProjects({ projects }: { projects: Project[] }) {
       <div className="wrap">
         <header className="grid grid-cols-1 items-end gap-6 md:grid-cols-12">
           <h2
-            id="projetos-titulo"
+            id="projetos-titulo" data-lite-title
             className="font-display text-[clamp(3.75rem,13vw,9rem)] uppercase leading-[0.86] md:col-span-7"
           >
             Projetos

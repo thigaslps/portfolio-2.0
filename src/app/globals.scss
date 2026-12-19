@@ -370,24 +370,13 @@ html[data-stage="ready"] {
   }
 }
 
-/* A requisição descendo pelas camadas da stack: o invólucro tem a altura da linha. */
-.lite-travel {
-  animation: lite-travel 4.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-
-@keyframes lite-travel {
-  0% {
-    transform: translateY(0);
-    opacity: 0;
-  }
-  10%,
-  88% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(100%);
-    opacity: 0;
-  }
+/*
+ * Máscara das linhas dos títulos da leve (SplitText): o Anton tem entrelinha curta e o acento
+ * (o Ê de Experiência) passa do topo da linha. A folga em cima deixa ele inteiro.
+ */
+.lite-line-mask {
+  margin-top: -0.16em;
+  padding-top: 0.16em;
 }
 
 .lite-rise {

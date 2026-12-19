@@ -12,7 +12,7 @@ export default function LiteAbout() {
       className="border-t border-lite-seam py-[clamp(5rem,14vh,9rem)]"
     >
       <div className="wrap">
-        <h2 id="sobre-titulo" className="font-display text-[clamp(3.25rem,10vw,7rem)] uppercase leading-[0.86]">
+        <h2 id="sobre-titulo" data-lite-title className="font-display text-[clamp(3.25rem,10vw,7rem)] uppercase leading-[0.86]">
           Sobre mim
         </h2>
         <p className="mt-8 max-w-5xl text-[clamp(1.4rem,2.8vw,2.4rem)] font-medium leading-[1.3] tracking-[-0.01em]">

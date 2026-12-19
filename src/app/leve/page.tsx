@@ -14,6 +14,7 @@ import LiteNotice from "@/view/lite/LiteNotice";
 import LiteProjects from "@/view/lite/LiteProjects";
 import LiteScroll from "@/view/lite/LiteScroll";
 import LiteStack from "@/view/lite/LiteStack";
+import LiteTitles from "@/view/lite/LiteTitles";
 
 // Os mesmos dados da versão 3D, renovados a cada hora.
 export const revalidate = 3600;
@@ -46,6 +47,7 @@ export default async function LitePage() {
       <LiteHeader />
       <LiteNotice />
       <LiteScroll />
+      <LiteTitles />
       <div className="bg-lite-night text-lite-sand">
         <main id="conteudo" tabIndex={-1}>
           <LiteHero />

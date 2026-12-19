@@ -13,6 +13,7 @@ export default function LiteHeader() {
   const firstMenuLinkRef = useRef<HTMLAnchorElement>(null);
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [active, setActive] = useState<string | null>(null);
 
   // Fundo depois do topo. Um quadro por vez e sem esconder ao descer: nada roda na rolagem.
   useEffect(() => {
@@ -30,6 +31,24 @@ export default function LiteHeader() {
       window.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(frame);
     };
+  }, []);
+
+  // Seção atual no menu: a que cruza a faixa logo acima do meio da tela.
+  useEffect(() => {
+    const sections = navLinks
+      .map((link) => document.getElementById(link.id))
+      .filter((section): section is HTMLElement => section !== null);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActive(entry.target.id);
+          else setActive((current) => (current === entry.target.id ? null : current));
+        }
+      },
+      { rootMargin: "-40% 0px -55% 0px" },
+    );
+    for (const section of sections) observer.observe(section);
+    return () => observer.disconnect();
   }, []);
 
   // O menu e o botão dele somem a partir do `md` (celular deitado): aberto, travaria a página.
@@ -75,7 +94,11 @@ export default function LiteHeader() {
           <ul className="hidden items-center gap-8 md:flex">
             {navLinks.map((link) => (
               <li key={link.id}>
-                <a href={`#${link.id}`} className="link-draw py-2 text-sm text-lite-dust hover:text-lite-sand">
+                <a
+                  href={`#${link.id}`}
+                  aria-current={active === link.id ? "location" : undefined}
+                  className="link-draw py-2 text-sm text-lite-dust hover:text-lite-sand aria-[current=location]:text-lite-amber aria-[current=location]:[background-size:100%_1px]"
+                >
                   {link.label}
                 </a>
               </li>

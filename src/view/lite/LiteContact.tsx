@@ -32,7 +32,7 @@ export default function LiteContact() {
   return (
     <section id="contato" tabIndex={-1} aria-labelledby="contato-titulo" className="bg-lite-amber text-lite-night">
       <div className="wrap py-[clamp(5rem,14vh,9rem)]">
-        <h2 id="contato-titulo" className="font-display text-[clamp(4.25rem,17vw,12rem)] uppercase leading-[0.9]">
+        <h2 id="contato-titulo" data-lite-title className="font-display text-[clamp(4.25rem,17vw,12rem)] uppercase leading-[0.9]">
           Vamos conversar
         </h2>
         <p className="mt-6 max-w-lg text-lg leading-relaxed text-lite-night/75">

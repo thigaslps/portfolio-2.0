@@ -291,8 +291,15 @@ docs/superpowers/        spec e plano do redesign
   #F3EEE4 (texto), `dust` #A9A296, `amber` #F5A623 (acento), `seam` #2D2A24. Títulos em Anton
   maiúsculo (`font-display`), texto em Geist. Classes em `globals.scss`: `.btn-amber`,
   `.btn-line`, `.btn-night` (sobre `.btn`), `.lite-outline` (letra vazada), `.lite-canvas`
-  (fundo pontilhado das mídias); faixa de palavras (`lite-belt`), ponto que percorre a linha da
-  stack (`lite-travel`). Contato numa faixa âmbar de ponta a ponta.
+  (fundo pontilhado das mídias); faixa de palavras (`lite-belt`). Contato numa faixa âmbar de
+  ponta a ponta.
+- Movimento da leve: títulos das seções com `data-lite-title` sobem de trás de uma máscara uma
+  vez (`LiteTitles`, SplitText; `.lite-line-mask` dá folga para o acento do Anton). Com a
+  rolagem suave: a faixa acelera e segue o sentido da rolagem (muda só o `playbackRate` da
+  animação de CSS) e, do `lg` para cima, o nome do hero fica para trás e a foto adianta. A linha
+  da stack se preenche com a rolagem e acende cada camada (`LiteStackLine`). O menu do computador
+  marca a seção atual (`aria-current`). Corretor ao vivo (`LiteSpellDemo`) só baixa o dicionário
+  quando a pessoa pede; a lógica é a mesma da 3D (`useSpellChecker`).
 
 ## Modelo de dados
 

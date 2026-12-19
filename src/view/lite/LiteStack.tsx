@@ -1,9 +1,10 @@
 import { stackLayers } from "@/data/stack";
 import LiteArrival from "./LiteArrival";
+import LiteStackLine from "./LiteStackLine";
 
 /**
- * "Do pixel ao banco" na versão leve: as quatro camadas numa linha, com um ponto de luz
- * descendo por ela (a requisição que na 3D atravessa as placas). Só CSS.
+ * "Do pixel ao banco" na versão leve: as quatro camadas numa linha que se preenche com a
+ * rolagem (a requisição que na 3D atravessa as placas) e acende cada camada ao chegar.
  */
 export default function LiteStack() {
   return (
@@ -11,7 +12,7 @@ export default function LiteStack() {
       <div className="wrap">
         <header className="grid grid-cols-1 items-end gap-6 md:grid-cols-12">
           <h2
-            id="stack-titulo"
+            id="stack-titulo" data-lite-title
             className="font-display text-[clamp(3.25rem,11vw,8rem)] uppercase leading-[0.92] md:col-span-8"
           >
             Do pixel ao banco
@@ -22,11 +23,7 @@ export default function LiteStack() {
         </header>
 
         <div className="relative mt-12 md:mt-16">
-          <span aria-hidden="true" className="absolute bottom-3 left-[7px] top-3 w-px bg-lite-seam">
-            <span className="lite-travel absolute inset-0">
-              <span className="absolute left-1/2 top-0 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-lite-amber shadow-[0_0_16px_4px_rgb(245_166_35/0.5)]" />
-            </span>
-          </span>
+          <LiteStackLine />
 
           <ol>
             {stackLayers.map((layer) => (
@@ -36,8 +33,11 @@ export default function LiteStack() {
               >
                 <span
                   aria-hidden="true"
-                  className="absolute left-[2px] top-3 h-[11px] w-[11px] rounded-full border border-lite-amber bg-lite-night"
-                />
+                  data-layer-dot
+                  className="group/dot absolute left-[2px] top-3 h-[11px] w-[11px] rounded-full border border-lite-amber bg-lite-night"
+                >
+                  <span className="absolute inset-[-1px] rounded-full bg-lite-amber opacity-0 shadow-[0_0_14px_3px_rgb(245_166_35/0.45)] transition-opacity duration-500 group-data-[on=on]/dot:opacity-100" />
+                </span>
                 <h3 className="font-display text-[clamp(2.5rem,6vw,4.5rem)] uppercase leading-none lg:col-span-4">
                   {layer.label}
                 </h3>
