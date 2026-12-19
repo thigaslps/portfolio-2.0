@@ -309,7 +309,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
 
       if (near && !live.station) mountStation(live);
       const view = usable ? slotPresence(rect, viewport.height) : { presence: 0, progress: 0 };
-      if (usable) live.placement = placeInSlot(rect, viewport, target.maxFrac ?? 0.72);
+      if (usable) live.placement = placeInSlot(rect, viewport, target.maxFrac ?? 0.72, target.footprint);
       const goal = usable && live.placement ? view.presence : 0;
       if (usable && live.placement) measured.push({ id: entry.id, live, top: rect.top, bottom: rect.bottom, goal });
       // No Big Crunch a página pula para o topo no escuro: a presença vai direto.

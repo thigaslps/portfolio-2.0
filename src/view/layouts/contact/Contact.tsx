@@ -17,6 +17,12 @@ const CHANNELS = [
   { label: "WhatsApp", url: profile.whatsapp, icon: faWhatsapp },
 ];
 
+/**
+ * O cartão é largo (com o pulsar no canto, ocupa uns 0,8 x 0,7 do quadrado do palco). Abaixo do
+ * `lg` o espaço dele é largo e baixo, e pelo menor lado ele saía com uns 190 px num celular.
+ */
+const CARD_FOOTPRINT = { width: 0.8, height: 0.7 };
+
 export default function Contact() {
   const rootRef = useRef<HTMLElement>(null);
   const copyRef = useRef<HTMLButtonElement>(null);
@@ -25,7 +31,12 @@ export default function Contact() {
   const resetTimer = useRef(0);
   useSplitReveal(rootRef);
   useScrambleIn(rootRef);
-  useStageScene("contato", rootRef, () => ({ station: "card", slot: slotRef.current, maxFrac: 0.7 }));
+  const stackedRef = useRef<MediaQueryList | null>(null);
+  useStageScene("contato", rootRef, () => {
+    stackedRef.current ??= window.matchMedia("(max-width: 1023px)");
+    const footprint = stackedRef.current.matches ? CARD_FOOTPRINT : undefined;
+    return { station: "card", slot: slotRef.current, maxFrac: 0.7, footprint };
+  });
 
   useGSAP(
     () => {
@@ -120,7 +131,7 @@ export default function Contact() {
             ))}
           </ul>
         </div>
-        <div ref={slotRef} aria-hidden="true" className="order-first mb-6 h-[min(17rem,58svh)] sm:h-[min(20rem,58svh)] lg:order-none lg:col-span-5 lg:mb-0 lg:h-auto" />
+        <div ref={slotRef} aria-hidden="true" className="order-first mb-6 h-[min(19rem,58svh)] sm:h-[min(20rem,58svh)] lg:order-none lg:col-span-5 lg:mb-0 lg:h-auto" />
       </div>
     </section>
   );

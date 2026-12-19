@@ -19,6 +19,18 @@ test("o tamanho respeita a fração máxima da altura da tela", () => {
   assert.equal(place?.size, 450);
 });
 
+test("peça larga num espaço largo e baixo usa a largura", () => {
+  const rect = { top: 270, bottom: 574, left: 24, right: 366 };
+  const square = placeInSlot(rect, { width: 390, height: 844 }, 0.7);
+  const wide = placeInSlot(rect, { width: 390, height: 844 }, 0.7, { width: 0.8, height: 0.7 });
+  assert.ok(square && wide);
+  assert.equal(square.size, 304);
+  assert.equal(wide.size, 342 / 0.8);
+  // A parte ocupada cabe no espaço (aqui no meio da tela, onde a forma fica).
+  assert.ok(wide.size * 0.8 <= 342 && wide.size * 0.7 <= 304);
+  assert.equal(wide.cy, 422);
+});
+
 test("espaço alto: a forma fica no meio da tela enquanto o espaço cobre a tela", () => {
   const place = placeInSlot({ top: -1200, bottom: 1600, left: 800, right: 1300 }, viewport);
   assert.equal(place?.cy, 450);

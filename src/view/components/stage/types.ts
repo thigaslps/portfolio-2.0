@@ -1,4 +1,5 @@
 import type { FallLetter } from "./fall";
+import type { Footprint } from "./placement";
 
 export type ProjectShapeId = "chegowia" | "spellchecker" | "apiTask" | "taskManager";
 
@@ -14,6 +15,8 @@ export type SceneTarget = {
   param?: number;
   /** Tamanho máximo, em fração da altura da tela. */
   maxFrac?: number;
+  /** Quanto do quadrado de 1 unidade a peça ocupa (padrão: ele inteiro). Ver `placeInSlot`. */
+  footprint?: Footprint;
 };
 
 /** Uma seção com um objeto 3D. */
