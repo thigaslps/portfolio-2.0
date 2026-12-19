@@ -3,7 +3,6 @@ import { Anton } from "next/font/google";
 import { curatedProjects } from "@/data/projects";
 import { getGithubRepos } from "@/lib/github";
 import { mergeProjects } from "@/lib/mergeProjects";
-import SmoothScroll from "@/view/components/smoothScroll/SmoothScroll";
 import LiteAbout from "@/view/lite/LiteAbout";
 import LiteBelt from "@/view/lite/LiteBelt";
 import LiteContact from "@/view/lite/LiteContact";
@@ -13,6 +12,7 @@ import LiteHeader from "@/view/lite/LiteHeader";
 import LiteHero from "@/view/lite/LiteHero";
 import LiteNotice from "@/view/lite/LiteNotice";
 import LiteProjects from "@/view/lite/LiteProjects";
+import LiteScroll from "@/view/lite/LiteScroll";
 import LiteStack from "@/view/lite/LiteStack";
 
 // Os mesmos dados da versão 3D, renovados a cada hora.
@@ -45,20 +45,19 @@ export default async function LitePage() {
       </a>
       <LiteHeader />
       <LiteNotice />
-      <SmoothScroll>
-        <div className="bg-lite-night text-lite-sand">
-          <main id="conteudo" tabIndex={-1}>
-            <LiteHero />
-            <LiteBelt />
-            <LiteProjects projects={projects} />
-            <LiteStack />
-            <LiteExperience />
-            <LiteAbout />
-            <LiteContact />
-          </main>
-          <LiteFooter />
-        </div>
-      </SmoothScroll>
+      <LiteScroll />
+      <div className="bg-lite-night text-lite-sand">
+        <main id="conteudo" tabIndex={-1}>
+          <LiteHero />
+          <LiteBelt />
+          <LiteProjects projects={projects} />
+          <LiteStack />
+          <LiteExperience />
+          <LiteAbout />
+          <LiteContact />
+        </main>
+        <LiteFooter />
+      </div>
     </div>
   );
 }

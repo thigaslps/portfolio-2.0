@@ -99,6 +99,7 @@ function Terminal({ media }: { media: Extract<ProjectMedia, { type: "terminal" }
         role="region"
         aria-label="Exemplos de chamadas à API"
         tabIndex={0}
+        data-lenis-prevent
         className="max-h-[26rem] overflow-auto p-4 font-mono text-[0.78rem] leading-relaxed sm:p-5 sm:text-[0.82rem]"
       >
         {media.exchanges.map((exchange) => (

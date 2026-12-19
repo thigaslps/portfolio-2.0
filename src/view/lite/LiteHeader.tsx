@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCube } from "@fortawesome/free-solid-svg-icons";
 import { navLinks } from "@/data/profile";
-import { ScrollSmoother } from "@/lib/gsap";
 import VersionSwitch from "@/view/components/version/VersionSwitch";
+import { liteLenis } from "./liteScroll";
 
 /** Cabeçalho da versão leve: marca do portfólio antigo, links, a troca para a 3D e o menu. */
 export default function LiteHeader() {
@@ -45,7 +45,8 @@ export default function LiteHeader() {
   }, [open]);
 
   useEffect(() => {
-    ScrollSmoother.get()?.paused(open);
+    if (open) liteLenis()?.stop();
+    else liteLenis()?.start();
     document.body.style.overflow = open ? "hidden" : "";
     if (open) firstMenuLinkRef.current?.focus();
 

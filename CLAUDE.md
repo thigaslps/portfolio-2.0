@@ -20,7 +20,7 @@ Next.js 16 (App Router, Turbopack), React 19, TypeScript estrito, Tailwind CSS 3
 GSAP 3.15 (ScrollSmoother, ScrollTrigger, SplitText, Flip, ScrambleText, DrawSVG,
 CustomEase) com `@gsap/react`, three.js (shaders próprios, linhas `LineSegments2` e pós-processamento
 `EffectComposer` com bloom e um passe final), Font Awesome,
-`spellchecker-real-time` (demo). Fontes via `next/font/google`: Geist, Geist Mono,
+`spellchecker-real-time` (demo), Lenis (rolagem suave, só na versão leve). Fontes via `next/font/google`: Geist, Geist Mono,
 Instrument Serif e, só na versão leve, Anton.
 
 ## Estrutura
@@ -222,6 +222,13 @@ docs/superpowers/        spec e plano do redesign
   (header, hero com a entrada, contato, aviso, rodapé). Nada de WebGL; animação em CSS ou
   GSAP só com `transform`/`opacity`. Conteúdo sempre dos mesmos dados da 3D (`src/data`):
   texto novo entra lá, não na seção.
+- Rolagem da versão leve: `LiteScroll` liga o Lenis (nunca o ScrollSmoother, que é da 3D) com
+  a roda e o trackpad sempre; no toque (`syncTouch`) só se a medida rápida der `MIN_FPS` ou
+  mais, senão fica a rolagem nativa. Movimento reduzido: sem Lenis. Quem precisa dele usa
+  `useLiteScroll(({ lenis, smooth }) => …)` (roda de novo se a rolagem for refeita e desfaz o
+  anterior) ou `liteLenis()`; efeito preso à rolagem só com `smooth`. Área com rolagem própria
+  (o terminal, campo de texto) leva `data-lenis-prevent`. O Lenis anda no `gsap.ticker` e avisa
+  o ScrollTrigger a cada rolagem.
 - Teste do celular lento no headless: troque o `requestAnimationFrame` por um preso em 30 Hz
   (`addInitScript`, sem dois quadros a menos de um período) ou use o
   `Emulation.setCPUThrottlingRate` do CDP.
@@ -430,6 +437,13 @@ magick albedo.png height.png -size 256x128 xc:black -combine -define webp:lossle
   rodapé da 3D) e escolha guardada só na visita. A leve usa o visual do portfólio antigo
   (âmbar, Anton, foto no hero), modernizado, com o conteúdo de hoje para recrutadores: o
   antigo era de freelancer (orçamento, WhatsApp como chamada principal).
+- 2026-12-18 · Lenis volta, só na versão leve: suaviza a rolagem do próprio navegador, sem mover
+  a página inteira com transform como o ScrollSmoother (mais barato no celular fraco, e o
+  `fixed` e os `#` continuam nativos). No toque só liga em aparelho que desenha a 50 quadros ou
+  mais: a leve é para o celular que não desenha, e lá a rolagem por código andaria no ritmo
+  dele (24 a 30), enquanto a nativa corre fora do JavaScript. A 3D continua no ScrollSmoother
+  (Big Crunch, hero preso e palco dependem dele). Instalado com `--legacy-peer-deps`: o Lenis
+  declara `@nuxt/kit` como par opcional, que pede um `jiti` diferente do do Tailwind.
 - 2026-12-18 · Céu em longa exposição, parado no topo depois das constelações. Os rastros são
   arcos calculados (do agora para trás), não uma imagem acumulada quadro a quadro: assim a
   estrela fica no lugar certo, nada fica manchado quando a página rola, e ao mexer o arco só

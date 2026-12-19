@@ -7,6 +7,12 @@
 export const MIN_FPS = 50;
 
 /**
+ * A medida rápida do teto: quantos intervalos, em quanto tempo no máximo (ms) e o mínimo para
+ * ela valer (menos que isso é tarefa longa no meio, como a hidratação, não o teto da tela).
+ */
+export const CAP_MEASURE = { frames: 20, maxMs: 700, minFrames: 8 } as const;
+
+/**
  * O teto de quadros que a tela entrega agora. Vale o quartil mais rápido dos intervalos: na
  * carga da página o processador fica ocupado e alguns quadros atrasam, mas nem o mais rápido
  * passa do teto (Modo de Pouca Energia, aparelho quente ou economia de bateria).

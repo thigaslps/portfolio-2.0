@@ -1,4 +1,4 @@
-import { MIN_FPS, capFps } from "./frameRate";
+import { CAP_MEASURE, MIN_FPS, capFps } from "./frameRate";
 
 /**
  * Duas versões da mesma página: a 3D (`/`, com o palco WebGL) e a leve (`/leve`, sem WebGL).
@@ -88,9 +88,7 @@ export function gateScript(): string {
     event: GATE_EVENT,
     minFps: MIN_FPS,
     phoneMax: 600,
-    frames: 20,
-    maxMs: 700,
-    minFrames: 8,
+    ...CAP_MEASURE,
   };
   return `(${versionGate.toString()})(${JSON.stringify(config)}, ${capFps.toString()})`;
 }
