@@ -11,6 +11,8 @@ export default {
         sans: ["var(--font-geist)", "system-ui", "sans-serif"],
         mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
         serif: ["var(--font-instrument)", "Georgia", "serif"],
+        // Só na versão leve (/leve): a Anton do portfólio antigo, carregada na página dela.
+        display: ["var(--font-anton)", "Impact", "sans-serif"],
       },
       colors: {
         ink: {
@@ -22,6 +24,16 @@ export default {
         muted: "#9A968D",
         line: "#2A2926",
         signal: "#FF5A1F",
+        // Versão leve: o âmbar e o escuro do portfólio antigo, mais fundos e quentes.
+        lite: {
+          night: "#100F0D",
+          "night-2": "#191714",
+          "night-3": "#23201B",
+          sand: "#F3EEE4",
+          dust: "#A9A296",
+          amber: "#F5A623",
+          seam: "#2D2A24",
+        },
       },
       transitionTimingFunction: {
         brand: "cubic-bezier(0.16, 1, 0.3, 1)",

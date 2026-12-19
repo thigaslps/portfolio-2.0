@@ -152,6 +152,49 @@ canvas {
     }
   }
 
+  /* Botões da versão leve (/leve), sobre o .btn. */
+  .btn-amber {
+    background: theme("colors.lite.amber");
+    color: theme("colors.lite.night");
+
+    &:hover {
+      background: #ffbc4f;
+    }
+  }
+
+  .btn-line {
+    border: 1px solid rgb(243 238 228 / 0.22);
+    color: theme("colors.lite.sand");
+
+    &:hover {
+      border-color: theme("colors.lite.amber");
+      color: theme("colors.lite.amber");
+    }
+  }
+
+  /* Sobre a faixa âmbar do contato. */
+  .btn-night {
+    background: theme("colors.lite.night");
+    color: theme("colors.lite.sand");
+
+    &:hover {
+      background: theme("colors.lite.night-3");
+    }
+  }
+
+  /* Palavra só no contorno (a faixa da stack). */
+  .lite-outline {
+    color: transparent;
+    -webkit-text-stroke: 1.5px theme("colors.lite.sand");
+  }
+
+  /* Fundo pontilhado atrás dos prints, como uma prancheta. */
+  .lite-canvas {
+    background-color: theme("colors.lite.night");
+    background-image: radial-gradient(rgb(243 238 228 / 0.08) 1px, transparent 1.3px);
+    background-size: 22px 22px;
+  }
+
   /*
    * Luz dos objetos 3D na borda (<Glint />): o anel é a borda do pai (máscara que só
    * deixa passar 1px), o brilho anda nele e o reflexo se deita na borda no mesmo ponto.
@@ -313,9 +356,62 @@ html[data-stage="ready"] {
   }
 }
 
+/*
+ * Versão leve: só transform e opacity, no compositor (nada roda no JS por quadro). Com
+ * movimento reduzido, a regra do fim do arquivo para tudo no último quadro.
+ */
+.lite-belt {
+  animation: lite-belt 42s linear infinite;
+}
+
+@keyframes lite-belt {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* A requisição descendo pelas camadas da stack: o invólucro tem a altura da linha. */
+.lite-travel {
+  animation: lite-travel 4.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes lite-travel {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  10%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+.lite-rise {
+  animation: lite-rise 0.6s var(--ease-brand) both;
+}
+
+@keyframes lite-rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
 /* Segurar o dedo nas áreas de brincar não abre o menu do sistema. */
 [data-stage-play] {
   -webkit-touch-callout: none;
+}
+
+/*
+ * Celular medindo os quadros (lib/siteVersion.ts): a 3D fica escondida até a decisão, para
+ * não piscar antes de ir para a versão leve. Dura menos de 1 s.
+ */
+html[data-gate="medindo"] body {
+  visibility: hidden;
 }
 
 /* Partes que só ganham vida com JS começam visíveis sem ele. */

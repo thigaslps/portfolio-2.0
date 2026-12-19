@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faGithub, faLinkedinIn } from "@fortawesome/free-brands-svg-icons";
+import { faFeather } from "@fortawesome/free-solid-svg-icons";
 import { navLinks, profile } from "@/data/profile";
 import { ScrollSmoother, ScrollTrigger, gsap, useGSAP } from "@/lib/gsap";
 import SoundToggle from "@/view/components/sound/SoundToggle";
+import VersionSwitch from "@/view/components/version/VersionSwitch";
 
 export default function Topbar() {
   const headerRef = useRef<HTMLElement>(null);
@@ -159,12 +161,19 @@ export default function Topbar() {
             ))}
           </ul>
           <div
-            className={`mt-10 transition-[transform,opacity] duration-500 ease-brand ${
+            className={`mt-10 flex flex-col items-start gap-1 transition-[transform,opacity] duration-500 ease-brand ${
               open ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
             }`}
             style={{ transitionDelay: open ? `${80 + navLinks.length * 50}ms` : "0ms" }}
           >
             <SoundToggle labeled />
+            <VersionSwitch
+              to="leve"
+              className="flex h-11 w-fit items-center gap-3 font-mono text-xs uppercase tracking-wider text-muted transition-colors hover:text-paper"
+            >
+              <FontAwesomeIcon icon={faFeather} className="h-[17px] w-[17px]" />
+              Versão leve, sem 3D
+            </VersionSwitch>
           </div>
         </div>
       </div>
