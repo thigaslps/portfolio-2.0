@@ -10,9 +10,21 @@ import ArrivalTime from "./ArrivalTime";
 /** Quantas telas de rolagem a seção fica presa (uma camada a cada 3/4 de tela). */
 const PIN_SCREENS = 3;
 
-/** Posição contínua da camada (0 a 4) para um topo de seção na tela (mesma conta do pin). */
-function layerPosition(top: number): number {
-  return gsap.utils.clamp(0, 0.9999, -top / (window.innerHeight * PIN_SCREENS)) * stackLayers.length;
+/**
+ * Quanto o bloco preso passa da altura da tela (celular baixo, ou com as barras do navegador à
+ * mostra). Aí ele prende pela parte de baixo: o título, já lido, sai por cima, e o texto da
+ * camada fica inteiro na tela.
+ */
+function overflowOf(pin: HTMLElement | null): number {
+  return pin ? Math.max(0, pin.offsetHeight - window.innerHeight) : 0;
+}
+
+/**
+ * Posição contínua da camada (0 a 4) para um topo de seção na tela (mesma conta do pin, que
+ * começa `overflow` px depois do topo da seção chegar ao topo da tela).
+ */
+function layerPosition(top: number, overflow: number): number {
+  return gsap.utils.clamp(0, 0.9999, (-top - overflow) / (window.innerHeight * PIN_SCREENS)) * stackLayers.length;
 }
 
 export default function FullStack() {
@@ -23,12 +35,13 @@ export default function FullStack() {
   const [active, setActive] = useState(0);
   const [pinned, setPinned] = useState(true);
   const activeRef = useRef(0);
+  const overflowRef = useRef(0);
   useSplitReveal(rootRef);
   // A pilha 3D acompanha a posição da seção: cada camada se destaca na sua vez.
   useStageScene("stack", rootRef, () => ({
     station: "stack",
     slot: visibleSlot(slotRef.current, bandRef.current),
-    param: rootRef.current ? layerPosition(rootRef.current.getBoundingClientRect().top) : 0,
+    param: rootRef.current ? layerPosition(rootRef.current.getBoundingClientRect().top, overflowRef.current) : 0,
     maxFrac: 0.8,
   }));
 
@@ -43,7 +56,10 @@ export default function FullStack() {
 
       ScrollTrigger.create({
         trigger: rootRef.current,
-        start: "top top",
+        start: () => {
+          overflowRef.current = overflowOf(pinRef.current);
+          return `top ${-overflowRef.current}px`;
+        },
         end: () => `+=${window.innerHeight * PIN_SCREENS}`,
         pin: pinRef.current,
         anticipatePin: 1,
@@ -107,7 +123,9 @@ export default function FullStack() {
     >
       <div
         ref={pinRef}
-        className={`flex flex-col justify-center ${pinned ? "min-h-[100svh] py-[calc(var(--nav-h)+1rem)]" : "py-24"}`}
+        className={`flex flex-col justify-center ${
+          pinned ? "min-h-[100svh] pb-8 pt-[calc(var(--nav-h)+1rem)] lg:pb-[calc(var(--nav-h)+1rem)]" : "py-24"
+        }`}
       >
         <div className="wrap grid grid-cols-1 lg:grid-cols-12 lg:gap-6">
           <div className="lg:col-span-5">
@@ -147,7 +165,8 @@ export default function FullStack() {
             {/* No celular e no tablet a pilha 3D fica numa faixa entre as camadas e o texto. */}
             <div ref={bandRef} aria-hidden="true" className="mt-6 h-[clamp(9rem,26svh,17rem)] lg:hidden" />
 
-            <div className={pinned ? "relative mt-6 min-h-[15rem] lg:mt-10 lg:min-h-[17rem]" : "mt-10 flex flex-col gap-12"}>
+            {/* Presos, os painéis dividem a mesma célula: ela fica com a altura do maior (o deploy). */}
+            <div className={pinned ? "mt-6 grid lg:mt-10" : "mt-10 flex flex-col gap-12"}>
               {stackLayers.map((layer, index) => (
                 <article
                   key={layer.label}
@@ -155,7 +174,7 @@ export default function FullStack() {
                   aria-hidden={pinned && index !== active ? true : undefined}
                   className={
                     pinned
-                      ? `absolute inset-x-0 top-0 ${index === 0 ? "" : "invisible opacity-0"}`
+                      ? `[grid-area:1/1] ${index === 0 ? "" : "invisible opacity-0"}`
                       : ""
                   }
                 >
