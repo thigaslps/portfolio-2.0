@@ -198,6 +198,10 @@ docs/superpowers/        spec e plano do redesign
   vira o cartão para o verso, segura e volta, com a supernova por trás.
 - Saída de elementos com a rolagem: pela posição do próprio elemento (`trigger` nele), nunca
   pela rolagem desde o topo da página; no celular o elemento começa abaixo da dobra.
+- Gatilho com `once` não vai preso a uma timeline (`gsap.timeline({ scrollTrigger })`): o
+  ScrollTrigger adia a primeira medida dela, o gatilho criado logo depois a faz no meio do laço
+  dele e, com a página aberta já rolada (chegada por `#`), o `once` se mata ali e quebra
+  ("reading 'end'"). Timeline pausada + `ScrollTrigger.create({ once, onEnter: play })`.
 - Nada `fixed` dentro de elemento que o GSAP move com `transform` (o header): o `fixed` fica
   preso a ele. O menu do celular é irmão do header.
 - Botões magnéticos: `.btn` e `[data-magnetic]`; o cursor anima `--mx`/`--my` e o CSS aplica

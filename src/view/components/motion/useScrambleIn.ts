@@ -1,7 +1,7 @@
 "use client";
 
 import { RefObject } from "react";
-import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
+import { ScrollTrigger, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 
 const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
@@ -31,10 +31,15 @@ export function useScrambleIn(scope: RefObject<HTMLElement | null>) {
           label.textContent = text;
         });
 
-        gsap
-          .timeline({ scrollTrigger: { trigger: label, start: "top 90%", once: true } })
+        const scramble = gsap
+          .timeline({ paused: true })
           .from(shown, { autoAlpha: 0, duration: 0.25, ease: "none" })
           .to(shown, { duration: 0.9, scrambleText: { text, chars: CHARS, revealDelay: 0.25, speed: 0.6 } }, 0);
+        // Gatilho à parte, não `timeline({ scrollTrigger })`: preso a uma timeline, o ScrollTrigger
+        // adia a primeira medida dele, e o gatilho criado nesse meio (o título da seção seguinte)
+        // a faz na hora. Com a página aberta já rolada (chegada por `#`, recarga no meio), o `once`
+        // deste se matava no meio do laço daquele: "Cannot read properties of undefined ('end')".
+        ScrollTrigger.create({ trigger: label, start: "top 90%", once: true, onEnter: () => scramble.play() });
       });
 
       return () => restore.forEach((undo) => undo());
