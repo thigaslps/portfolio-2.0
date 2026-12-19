@@ -8,7 +8,7 @@ import VersionSwitch from "@/view/components/version/VersionSwitch";
 const VISIBLE_MS = 12000;
 
 /**
- * Quando a leve abriu sozinha (o celular não rodaria a 3D a 60 quadros), diz por que e
+ * Quando a leve abriu sozinha (o aparelho não rodaria a 3D a 60 quadros), diz por que e
  * oferece a 3D mesmo assim. Aparece uma vez por troca.
  */
 export default function LiteNotice() {

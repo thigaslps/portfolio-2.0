@@ -787,6 +787,12 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       if (reduced) return;
       gsap.to(party, { value: on ? 1 : 0, duration: on ? 0.6 : 1.4, ease: "power2.inOut" });
     },
+    // Do 0 para o 1 o bloom e o antisserrilhado ficam; do 1 para o 2 eles saem (outra cara).
+    stepDownQuality() {
+      if (forcedQuality || quality.tier !== 0) return false;
+      setTier(1);
+      return true;
+    },
     dispose() {
       setLooping(false);
       window.clearTimeout(resizeTimer);

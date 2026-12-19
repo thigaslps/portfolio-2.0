@@ -10,6 +10,8 @@ export type StageApi = {
   /** Salto pelo menu: estrelas em riscos e desfoque radial. 1 = descendo, -1 = subindo. */
   warp(direction: number): void;
   party(on: boolean): void;
+  /** Um degrau de qualidade abaixo, só enquanto o visual fica o mesmo. Devolve se desceu. */
+  stepDownQuality(): boolean;
 };
 
 /** O que acabou de acontecer no palco (quem escuta é o som, quando ligado). */
@@ -165,6 +167,10 @@ export const stageController = {
       api?.party(false);
       partyHeard = false;
     }, ms);
+  },
+  /** O vigia de quadros pede antes de trocar para a leve (ver `FrameGuard`). */
+  stepDownQuality(): boolean {
+    return api?.stepDownQuality() ?? false;
   },
   attach(next: StageApi) {
     api = next;

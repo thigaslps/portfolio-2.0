@@ -10,7 +10,7 @@ freelancer: nada de "orçamento", "briefing" ou chamada de venda.
 
 - Uma página: hero, projetos, "Do pixel ao banco" (stack), experiência, sobre, contato.
 - Duas versões do mesmo conteúdo: a 3D em `/` e a leve em `/leve` (sem WebGL, com a
-  identidade do portfólio antigo: âmbar e Anton). Celular abaixo de 60 quadros vai para a leve.
+  identidade do portfólio antigo: âmbar e Anton). Aparelho abaixo de 60 quadros vai para a leve.
 - Projetos curados em `src/data/projects.ts`, enriquecidos pela API do GitHub no servidor.
 - Fora: inglês, blog, CMS, formulário com back-end.
 
@@ -206,8 +206,8 @@ docs/superpowers/        spec e plano do redesign
   repositório é derivada do nome.
 - Versão leve x 3D (`lib/siteVersion.ts`): um script no `<head>` de `/` (`gateScript()`,
   função serializada com `toString`, então `capFps` não pode usar nada de fora) decide antes
-  de pintar. Computador e tablet abrem a 3D direto. Celular (`pointer: coarse` e o menor lado
-  da tela abaixo de 600px) fica com `data-gate="medindo"` (a página escondida), mede uns 20
+  de pintar, em qualquer aparelho (quem escolheu a 3D na visita pula a medida). A página fica
+  com `data-gate="medindo"` (escondida), mede uns 20
   quadros (no máximo 0,7 s) e, abaixo de `MIN_FPS` pelo quartil dos intervalos (o teto da
   tela, que não liga para um tranco do carregamento), vai para `/leve` com
   `location.replace`. Com menos de 8 intervalos no tempo (tarefa longa no meio, como a
@@ -215,12 +215,16 @@ docs/superpowers/        spec e plano do redesign
   mandava para a leve. Passou: `data-gate="3d"`, `data-gate-watch="on"` e o evento
   `portfolio:gate`. Quem depende da medida espera `whenGateOpen()` (o palco, o tempo da
   abertura do hero, o `FrameGuard`): a hidratação pode vir antes do fim dela.
-- `FrameGuard` vigia o celular que passou: depois do primeiro quadro do palco (sem prazo: em
-  rede lenta ele demora, e sem vigia o 3D lento ficaria sem saída) e 0,8 s de
-  aquecimento, janelas de 2 s com a média sem os 5% piores; abaixo de `MIN_FPS` na primeira
-  janela ou em duas seguidas depois, troca para a leve na seção em que a pessoa está. Nesses
-  celulares a queda automática de qualidade do palco fica desligada (`adaptive: false`): a
-  saída é a versão leve, não o 3D borrado.
+- `FrameGuard` vigia todo aparelho que passou: depois do primeiro quadro do palco (sem prazo:
+  em rede lenta ele demora, e sem vigia o 3D lento ficaria sem saída) e 0,8 s de aquecimento,
+  janelas de 2 s com a média sem os 5% piores (1 s se ficar abaixo da metade do mínimo). A
+  regra é `guardStep` (`lib/frameRate.ts`, com teste): abaixo de `MIN_FPS` na primeira janela
+  ou em duas seguidas depois, reprova. Reprovado perto do mínimo (80% dele), o computador e o
+  tablet descem um degrau de qualidade uma vez (`stageController.stepDownQuality()`: do 0 para
+  o 1, que mantém bloom e antisserrilhado) e a medida recomeça; o celular (`isPhone()`: toque e
+  menor lado abaixo de 600px), ou quem já desceu, troca para a leve na seção em que a pessoa
+  está. Vigiado, o palco não baixa a qualidade sozinho (`adaptive: false`); só quem escolheu a
+  3D fica com a queda automática antiga. O último ritmo medido fica em `data-gate-fps`.
 - A escolha (botão ou automática) fica no `sessionStorage` (`portfolio-versao`), só nesta
   visita; `portfolio-versao-motivo = "fps"` faz a leve mostrar o aviso uma vez. Troca sempre
   por `switchVersion()` (com `location.replace`, para o voltar não pular entre versões) ou
@@ -467,6 +471,13 @@ magick albedo.png height.png -size 256x128 xc:black -combine -define webp:lossle
   os mesmos quadros com e sem eles. No celular, o cartão do contato usa a largura do espaço
   (de uns 190 para uns 300 px) e a pilha "Do pixel ao banco" prende pela parte de baixo em
   tela baixa (o texto da camada do deploy era cortado).
+- 2026-12-19 · A troca automática para a leve vale para qualquer aparelho abaixo de 60 quadros,
+  não só para o celular: a 3D travando num notebook fraco passa a impressão errada. Antes de
+  trocar, computador e tablet tentam um degrau de qualidade que não muda a cara (placa de vídeo
+  integrada perto do limite fica na 3D). Custo: a medida antes de pintar deixa a página escura
+  uns 0,3 s na primeira visita da aba, e um computador lento ainda vê a 3D alguns segundos (sem
+  GPU, uns 8 s do começo; antes ficava na 3D a 1 quadro por segundo). Junto, o seletor 3D / Leve
+  no header das duas versões: a troca só existia no rodapé e no menu do celular.
 - 2026-12-18 · Céu em longa exposição, parado no topo depois das constelações. Os rastros são
   arcos calculados (do agora para trás), não uma imagem acumulada quadro a quadro: assim a
   estrela fica no lugar certo, nada fica manchado quando a página rola, e ao mexer o arco só

@@ -2,9 +2,9 @@ import { CAP_MEASURE, MIN_FPS, capFps } from "./frameRate";
 
 /**
  * Duas versões da mesma página: a 3D (`/`, com o palco WebGL) e a leve (`/leve`, sem WebGL).
- * Computador e tablet começam sempre na 3D. No celular decide o script do `<head>` da 3D,
- * medindo os quadros antes de o palco carregar; depois, o `FrameGuard` vigia o palco rodando.
- * O que foi decidido (pela pessoa ou pela medida) vale até o fim da visita (sessionStorage).
+ * Em qualquer aparelho decide o script do `<head>` da 3D, medindo os quadros antes de o palco
+ * carregar; depois, o `FrameGuard` vigia o palco rodando. O que foi decidido (pela pessoa ou
+ * pela medida) vale até o fim da visita (sessionStorage).
  */
 export type SiteVersion = "3d" | "leve";
 
@@ -20,8 +20,6 @@ type GateConfig = {
   litePath: string;
   event: string;
   minFps: number;
-  /** Menor lado da tela (px CSS) abaixo do qual um aparelho de toque é celular. */
-  phoneMax: number;
   /** Quantos intervalos medir, e o tempo máximo para isso (ms). */
   frames: number;
   maxMs: number;
@@ -50,8 +48,7 @@ function versionGate(config: GateConfig, fpsOf: (intervals: number[]) => number)
   } catch {}
   if (choice === "leve") return leave(null);
 
-  const phone = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < config.phoneMax;
-  if (choice === "3d" || !phone) {
+  if (choice === "3d") {
     root.dataset.gate = "3d";
     return;
   }
@@ -87,21 +84,31 @@ export function gateScript(): string {
     litePath: LITE_PATH,
     event: GATE_EVENT,
     minFps: MIN_FPS,
-    phoneMax: 600,
     ...CAP_MEASURE,
   };
   return `(${versionGate.toString()})(${JSON.stringify(config)}, ${capFps.toString()})`;
 }
 
-/** Resolve quando a 3D fica (na hora fora do celular). Se a medida mandar para a leve, nunca. */
+/** Resolve quando a 3D fica (na hora, se a pessoa escolheu a 3D). Se a medida mandar para a leve, nunca. */
 export function whenGateOpen(): Promise<void> {
   if (document.documentElement.dataset.gate !== "medindo") return Promise.resolve();
   return new Promise((resolve) => window.addEventListener(GATE_EVENT, () => resolve(), { once: true }));
 }
 
-/** Celular que passou na medida do começo: o `FrameGuard` vigia o palco. */
+/** Passou na medida do começo (sem ter escolhido a 3D): o `FrameGuard` vigia o palco. */
 export function isWatched(): boolean {
   return document.documentElement.dataset.gateWatch === "on";
+}
+
+/** Menor lado da tela (px CSS) abaixo do qual um aparelho de toque é celular. */
+const PHONE_MAX = 600;
+
+/**
+ * Celular: lento, vai direto para a leve (a qualidade de baixo nele fica borrada). Computador e
+ * tablet tentam antes a qualidade logo abaixo, quase igual de ver.
+ */
+export function isPhone(): boolean {
+  return matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < PHONE_MAX;
 }
 
 /** A seção que está na tela agora (a última cujo topo passou de 40% da altura). */

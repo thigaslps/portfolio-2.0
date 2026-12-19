@@ -1,19 +1,22 @@
 "use client";
 
 import { useEffect } from "react";
-import { MIN_FPS, sustainedFps } from "@/lib/frameRate";
-import { isWatched, switchVersion, whenGateOpen } from "@/lib/siteVersion";
+import { GUARD_START, MIN_FPS, guardStep, sustainedFps } from "@/lib/frameRate";
+import { isPhone, isWatched, switchVersion, whenGateOpen } from "@/lib/siteVersion";
 import { stageController } from "@/view/components/stage/stageController";
 
 /** Cada medida cobre este tempo de página rodando (ms). */
 const WINDOW_MS = 2000;
-/** Depois do primeiro quadro do palco (shaders compilando) e ao voltar para a aba. */
+/** Abaixo da metade do mínimo por este tempo (ms), a medida não espera a janela inteira. */
+const HOPELESS_MS = 1000;
+/** Depois do primeiro quadro do palco (shaders compilando), ao voltar para a aba e depois de descer a qualidade. */
 const WARMUP_MS = 800;
 
 /**
- * No celular que passou na medida do `<head>`, vigia o palco rodando: abaixo de `MIN_FPS`
- * logo na primeira medida (a pessoa acabou de chegar) ou em duas seguidas depois (o aparelho
- * esquentou), troca para a versão leve na mesma seção. Fora disso não faz nada.
+ * Vigia o palco rodando em qualquer aparelho que passou na medida do `<head>` (`guardStep`):
+ * abaixo de `MIN_FPS`, o computador e o tablet descem um degrau de qualidade uma vez; o celular,
+ * ou quem já desceu, troca para a versão leve na mesma seção. O último ritmo medido fica em
+ * `data-gate-fps` no `<html>`. Quem escolheu a 3D não é vigiado.
  */
 export default function FrameGuard() {
   useEffect(() => {
@@ -22,25 +25,32 @@ export default function FrameGuard() {
     let last = 0;
     let start = 0;
     let intervals: number[] = [];
-    let measured = 0;
-    let failures = 0;
+    let state = GUARD_START;
+    const canLower = !isPhone();
 
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       if (last) intervals.push(now - last);
       else start = now;
       last = now;
-      if (now - start < WINDOW_MS) return;
+      const elapsed = now - start;
+      const hopeless = elapsed >= HOPELESS_MS && (intervals.length * 1000) / elapsed < MIN_FPS / 2;
+      if (elapsed < WINDOW_MS && !hopeless) return;
 
       const fps = sustainedFps(intervals);
+      document.documentElement.dataset.gateFps = String(Math.round(fps));
       intervals = [];
       start = now;
-      measured += 1;
-      failures = fps < MIN_FPS ? failures + 1 : 0;
-      if (failures >= (measured === 1 ? 1 : 2)) {
-        stop();
-        switchVersion("leve", "fps");
+      const step = guardStep(state, fps, canLower);
+      state = step.state;
+      if (step.action === "keep") return;
+      // Palco que não desce mais (qualidade forçada ou já no degrau de baixo) vai para a leve.
+      if (step.action === "lower" && stageController.stepDownQuality()) {
+        begin();
+        return;
       }
+      stop();
+      switchVersion("leve", "fps");
     };
 
     const stop = () => {
@@ -73,8 +83,8 @@ export default function FrameGuard() {
     whenGateOpen().then(() => {
       if (gone || !isWatched()) return;
       document.addEventListener("visibilitychange", onVisibility);
-      // Sem prazo: em rede lenta o palco pode levar muitos segundos, e nesses celulares ele não
-      // baixa a qualidade sozinho (`adaptive: false`). Sem WebGL ele nunca fica pronto, e nada roda.
+      // Sem prazo: em rede lenta o palco pode levar muitos segundos, e vigiado ele não baixa a
+      // qualidade sozinho (`adaptive: false`). Sem WebGL ele nunca fica pronto, e nada roda.
       stopWaiting = stageController.whenReady(() => {
         ready = true;
         begin();

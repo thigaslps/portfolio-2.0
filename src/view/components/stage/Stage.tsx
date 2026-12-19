@@ -19,7 +19,7 @@ export default function Stage() {
     const root = document.documentElement;
 
     const start = async () => {
-      // No celular, só depois da medida de quadros do <head> (que pode mandar para a leve).
+      // Só depois da medida de quadros do <head> (que pode mandar para a leve).
       await whenGateOpen();
       await document.fonts.ready;
       const { createStage } = await import("./createStage");
@@ -28,7 +28,7 @@ export default function Stage() {
 
       stage = createStage(canvas, {
         reducedMotion: prefersReducedMotion(),
-        // Celular vigiado: abaixo de 60 vai para a versão leve em vez de borrar a imagem.
+        // Vigiado: quem decide a qualidade é o `FrameGuard` (abaixo de 60, a versão leve).
         adaptive: !isWatched(),
         getScrollY,
         getScenes: () => stageController.scenes(),
