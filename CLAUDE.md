@@ -480,7 +480,7 @@ magick albedo.png height.png -size 256x128 xc:black -combine -define webp:lossle
   (placa de vídeo integrada perto do limite fica na 3D); tablet e máquina de até 4 núcleos já
   começam um degrau abaixo, e o seguinte tira o bloom, então vão direto. Telas de 48 e 50 Hz
   ficam na 3D (rodam no teto delas) e robôs não são medidos. Custo: a medida antes de pintar deixa a página escura
-  uns 0,3 s na primeira visita da aba, e um computador lento ainda vê a 3D alguns segundos (sem
+  até uns 0,7 s na primeira visita da aba (em paralelo com o carregamento), e um computador lento ainda vê a 3D alguns segundos (sem
   GPU, uns 8 s do começo; antes ficava na 3D a 1 quadro por segundo). Junto, o seletor 3D / Leve
   no header das duas versões: a troca só existia no rodapé e no menu do celular.
 - 2026-12-18 · Céu em longa exposição, parado no topo depois das constelações. Os rastros são
