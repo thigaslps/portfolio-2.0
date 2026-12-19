@@ -225,6 +225,9 @@ docs/superpowers/        spec e plano do redesign
   visita; `portfolio-versao-motivo = "fps"` faz a leve mostrar o aviso uma vez. Troca sempre
   por `switchVersion()` (com `location.replace`, para o voltar não pular entre versões) ou
   `<VersionSwitch to>`; as duas versões usam os mesmos `id` de seção, então o `#` vale nas duas.
+  No header das duas, em todos os tamanhos, fica o `<VersionToggle current>`: as duas versões
+  lado a lado, a atual preenchida (no celular da 3D, o GitHub e o LinkedIn ficam no menu para
+  ele caber). O rodapé das duas também troca; os menus não repetem (o header fica por cima).
 - Versão leve: seções estáticas são componentes de servidor; só tem cliente o que precisa
   (header, hero com a entrada, contato, aviso, rodapé). Nada de WebGL; animação em CSS ou
   GSAP só com `transform`/`opacity`. Conteúdo sempre dos mesmos dados da 3D (`src/data`):

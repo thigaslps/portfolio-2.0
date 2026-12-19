@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCube } from "@fortawesome/free-solid-svg-icons";
 import { navLinks } from "@/data/profile";
-import VersionSwitch from "@/view/components/version/VersionSwitch";
+import VersionToggle from "@/view/components/version/VersionToggle";
 import { liteLenis, useLiteScroll } from "./liteScroll";
 
 /** Cabeçalho da versão leve: marca do portfólio antigo, links, a troca para a 3D e o menu. */
@@ -113,18 +111,14 @@ export default function LiteHeader() {
           </ul>
 
           <div className="flex items-center gap-2">
-            <VersionSwitch to="3d" className="btn btn-line h-11 min-h-11 gap-2 px-4 text-sm">
-              <FontAwesomeIcon icon={faCube} className="h-3.5 w-3.5" />
-              <span className="sm:hidden">3D</span>
-              <span className="hidden sm:inline">Versão 3D</span>
-            </VersionSwitch>
+            <VersionToggle current="leve" />
             <button
               ref={menuButtonRef}
               type="button"
               onClick={() => setOpen((value) => !value)}
               aria-expanded={open}
               aria-controls="menu-leve"
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-lite-night-3 px-4 text-sm text-lite-sand md:hidden"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-lite-night-3 px-4 text-sm text-lite-sand max-[359px]:px-3 md:hidden"
             >
               <span className="relative block h-2.5 w-4" aria-hidden="true">
                 <span
@@ -138,7 +132,7 @@ export default function LiteHeader() {
                   }`}
                 />
               </span>
-              {open ? "Fechar" : "Menu"}
+              <span className="max-[379px]:sr-only">{open ? "Fechar" : "Menu"}</span>
             </button>
           </div>
         </nav>
@@ -172,17 +166,6 @@ export default function LiteHeader() {
               </li>
             ))}
           </ul>
-          <div
-            className={`mt-10 transition-[transform,opacity] duration-500 ease-brand ${
-              open ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-            }`}
-            style={{ transitionDelay: open ? `${80 + navLinks.length * 50}ms` : "0ms" }}
-          >
-            <VersionSwitch to="3d" className="btn btn-line gap-2">
-              <FontAwesomeIcon icon={faCube} className="h-3.5 w-3.5" />
-              Ver a versão 3D
-            </VersionSwitch>
-          </div>
         </div>
       </div>
     </>

@@ -3,11 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faGithub, faLinkedinIn } from "@fortawesome/free-brands-svg-icons";
-import { faFeather } from "@fortawesome/free-solid-svg-icons";
 import { navLinks, profile } from "@/data/profile";
 import { ScrollSmoother, ScrollTrigger, gsap, useGSAP } from "@/lib/gsap";
 import SoundToggle from "@/view/components/sound/SoundToggle";
-import VersionSwitch from "@/view/components/version/VersionSwitch";
+import VersionToggle from "@/view/components/version/VersionToggle";
 
 export default function Topbar() {
   const headerRef = useRef<HTMLElement>(null);
@@ -62,8 +61,11 @@ export default function Topbar() {
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
+  // GitHub e LinkedIn: no celular vão para o menu, para o seletor de versão caber no header.
   const iconLink =
-    "inline-flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:text-paper";
+    "hidden h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:text-paper md:inline-flex";
+  const menuExtra =
+    "flex h-11 w-fit items-center gap-3 font-mono text-xs uppercase tracking-wider text-muted transition-colors hover:text-paper";
 
   return (
     <>
@@ -75,7 +77,7 @@ export default function Topbar() {
         }`}
       >
         <nav aria-label="Principal" className="wrap flex h-[var(--nav-h)] items-center justify-between gap-6">
-          <a href="#inicio" className="text-[0.95rem] font-medium tracking-tight">
+          <a href="#inicio" className="shrink-0 whitespace-nowrap text-[0.95rem] font-medium tracking-tight">
             {profile.name}
             <span className="text-signal">.</span>
           </a>
@@ -116,13 +118,14 @@ export default function Topbar() {
             >
               <FontAwesomeIcon icon={faLinkedinIn} className="h-[18px] w-[18px]" />
             </a>
+            <VersionToggle current="3d" className="md:ml-2" />
             <button
               ref={menuButtonRef}
               type="button"
               onClick={() => setOpen((value) => !value)}
               aria-expanded={open}
               aria-controls="menu-mobile"
-              className="ml-1 inline-flex h-11 items-center gap-2 rounded-full border border-line px-4 text-sm md:hidden"
+              className="ml-1 inline-flex h-11 items-center gap-2 rounded-full border border-line px-4 text-sm max-[359px]:px-3 md:hidden"
             >
               <span className="relative block h-2.5 w-4" aria-hidden="true">
                 <span
@@ -136,7 +139,7 @@ export default function Topbar() {
                   }`}
                 />
               </span>
-              {open ? "Fechar" : "Menu"}
+              <span className="max-[379px]:sr-only">{open ? "Fechar" : "Menu"}</span>
             </button>
           </div>
         </nav>
@@ -179,13 +182,14 @@ export default function Topbar() {
             style={{ transitionDelay: open ? `${80 + navLinks.length * 50}ms` : "0ms" }}
           >
             <SoundToggle labeled />
-            <VersionSwitch
-              to="leve"
-              className="flex h-11 w-fit items-center gap-3 font-mono text-xs uppercase tracking-wider text-muted transition-colors hover:text-paper"
-            >
-              <FontAwesomeIcon icon={faFeather} className="h-[17px] w-[17px]" />
-              Versão leve, sem 3D
-            </VersionSwitch>
+            <a href={profile.github} target="_blank" rel="noopener noreferrer" className={menuExtra}>
+              <FontAwesomeIcon icon={faGithub} className="h-[17px] w-[17px]" />
+              GitHub
+            </a>
+            <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className={menuExtra}>
+              <FontAwesomeIcon icon={faLinkedinIn} className="h-[17px] w-[17px]" />
+              LinkedIn
+            </a>
           </div>
         </div>
       </div>
