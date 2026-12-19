@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { getScrollY, prefersReducedMotion } from "@/lib/gsap";
+import { isWatched, whenGateOpen } from "@/lib/siteVersion";
 import type { Stage as StageInstance } from "./createStage";
 import { stageController } from "./stageController";
 
@@ -18,6 +19,8 @@ export default function Stage() {
     const root = document.documentElement;
 
     const start = async () => {
+      // No celular, só depois da medida de quadros do <head> (que pode mandar para a leve).
+      await whenGateOpen();
       await document.fonts.ready;
       const { createStage } = await import("./createStage");
       const canvas = canvasRef.current;
@@ -25,6 +28,8 @@ export default function Stage() {
 
       stage = createStage(canvas, {
         reducedMotion: prefersReducedMotion(),
+        // Celular vigiado: abaixo de 60 vai para a versão leve em vez de borrar a imagem.
+        adaptive: !isWatched(),
         getScrollY,
         getScenes: () => stageController.scenes(),
         getPrints: () => stageController.prints(),

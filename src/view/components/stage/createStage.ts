@@ -21,6 +21,8 @@ import type { NameTarget, Scene, SceneTarget, StationId } from "./types";
 
 type StageOptions = {
   reducedMotion: boolean;
+  /** Cair de qualidade sozinho quando o quadro demora (sem isso, a qualidade só muda com a tela). */
+  adaptive: boolean;
   getScrollY: () => number;
   getScenes: () => Scene[];
   getPrints: () => HTMLElement[];
@@ -445,7 +447,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
    * montado não conta: compilar shader dá pico e não diz nada sobre a máquina.
    */
   function watchPace(delta: number) {
-    if (forcedQuality || reduced || quality.tier >= 2) return;
+    if (forcedQuality || reduced || !options.adaptive || quality.tier >= 2) return;
     pace.frames += 1;
     if (pace.frames < 20) return;
     pace.total += delta;

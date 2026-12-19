@@ -9,6 +9,8 @@ freelancer: nada de "orçamento", "briefing" ou chamada de venda.
 ## Escopo
 
 - Uma página: hero, projetos, "Do pixel ao banco" (stack), experiência, sobre, contato.
+- Duas versões do mesmo conteúdo: a 3D em `/` e a leve em `/leve` (sem WebGL, com a
+  identidade do portfólio antigo: âmbar e Anton). Celular abaixo de 60 quadros vai para a leve.
 - Projetos curados em `src/data/projects.ts`, enriquecidos pela API do GitHub no servidor.
 - Fora: inglês, blog, CMS, formulário com back-end.
 
@@ -19,18 +21,22 @@ GSAP 3.15 (ScrollSmoother, ScrollTrigger, SplitText, Flip, ScrambleText, DrawSVG
 CustomEase) com `@gsap/react`, three.js (shaders próprios, linhas `LineSegments2` e pós-processamento
 `EffectComposer` com bloom e um passe final), Font Awesome,
 `spellchecker-real-time` (demo). Fontes via `next/font/google`: Geist, Geist Mono,
-Instrument Serif.
+Instrument Serif e, só na versão leve, Anton.
 
 ## Estrutura
 
 ```
-src/app/                 layout, página, globals.scss, imagens OG
-src/data/                projects.ts (curadoria e ordem), profile.ts (contatos, nav)
-src/lib/                 gsap.ts (plugins e helpers), github.ts, mergeProjects.ts (+ teste)
+src/app/                 layout, página, globals.scss, imagens OG; leve/ (a versão leve)
+src/data/                projects.ts (curadoria e ordem), profile.ts (contatos, nav, textos),
+                         experience.ts, stack.ts (dados das duas versões)
+src/lib/                 gsap.ts (plugins e helpers), github.ts, mergeProjects.ts (+ teste),
+                         siteVersion.ts (qual versão abrir), frameRate.ts (+ teste)
 src/types/               tipos de projeto e da API do GitHub
 src/view/components/     peças reutilizáveis (stage, sound, cursor, smoothScroll, topBar, appFrame…)
 src/view/components/stage/stations/  um objeto 3D por arquivo (buraco negro, pilha, galáxia…)
 src/view/layouts/<seção> uma pasta por seção da página
+src/view/lite/           seções da versão leve (Lite<Seção>.tsx)
+src/view/components/version/  FrameGuard (vigia do 3D no celular), VersionSwitch (botão de troca)
 public/projects/         prints reais em WebP
 public/sky/              sky.json: estrelas reais e constelações (gerado); moon.webp: a Lua (NASA)
 public/earth/            night.webp: a Terra à noite (NASA, domínio público)
@@ -191,6 +197,34 @@ docs/superpowers/        spec e plano do redesign
   com `translate` (soma com o `transform` do hover/clique). Só com o cursor próprio.
 - Erros de rede do GitHub não quebram a página: `getGithubRepos()` devolve `[]` e a URL do
   repositório é derivada do nome.
+- Versão leve x 3D (`lib/siteVersion.ts`): um script no `<head>` de `/` (`gateScript()`,
+  função serializada com `toString`, então `capFps` não pode usar nada de fora) decide antes
+  de pintar. Computador e tablet abrem a 3D direto. Celular (`pointer: coarse` e o menor lado
+  da tela abaixo de 600px) fica com `data-gate="medindo"` (a página escondida), mede uns 20
+  quadros (no máximo 0,7 s) e, abaixo de `MIN_FPS` pelo quartil dos intervalos (o teto da
+  tela, que não liga para um tranco do carregamento), vai para `/leve` com
+  `location.replace`. Com menos de 8 intervalos no tempo (tarefa longa no meio, como a
+  hidratação) a medida não vale e a 3D abre vigiada: num celular de 60, um tranco de 0,8 s
+  mandava para a leve. Passou: `data-gate="3d"`, `data-gate-watch="on"` e o evento
+  `portfolio:gate`. Quem depende da medida espera `whenGateOpen()` (o palco, o tempo da
+  abertura do hero, o `FrameGuard`): a hidratação pode vir antes do fim dela.
+- `FrameGuard` vigia o celular que passou: depois do primeiro quadro do palco (sem prazo: em
+  rede lenta ele demora, e sem vigia o 3D lento ficaria sem saída) e 0,8 s de
+  aquecimento, janelas de 2 s com a média sem os 5% piores; abaixo de `MIN_FPS` na primeira
+  janela ou em duas seguidas depois, troca para a leve na seção em que a pessoa está. Nesses
+  celulares a queda automática de qualidade do palco fica desligada (`adaptive: false`): a
+  saída é a versão leve, não o 3D borrado.
+- A escolha (botão ou automática) fica no `sessionStorage` (`portfolio-versao`), só nesta
+  visita; `portfolio-versao-motivo = "fps"` faz a leve mostrar o aviso uma vez. Troca sempre
+  por `switchVersion()` (com `location.replace`, para o voltar não pular entre versões) ou
+  `<VersionSwitch to>`; as duas versões usam os mesmos `id` de seção, então o `#` vale nas duas.
+- Versão leve: seções estáticas são componentes de servidor; só tem cliente o que precisa
+  (header, hero com a entrada, contato, aviso, rodapé). Nada de WebGL; animação em CSS ou
+  GSAP só com `transform`/`opacity`. Conteúdo sempre dos mesmos dados da 3D (`src/data`):
+  texto novo entra lá, não na seção.
+- Teste do celular lento no headless: troque o `requestAnimationFrame` por um preso em 30 Hz
+  (`addInitScript`, sem dois quadros a menos de um período) ou use o
+  `Emulation.setCPUThrottlingRate` do CDP.
 - Testes: `node --test` com type stripping (`src/**/*.test.ts`), para regra de dados.
 - Comentários e textos em português do Brasil. Nunca usar travessão; usar hífen ou ponto.
 
@@ -246,6 +280,12 @@ docs/superpowers/        spec e plano do redesign
   deitam e as camadas pousam, as de cima por último, até virar o print exato. Mouse em cima
   abre um pouco e inclina para o ponteiro.
 - Alvos de toque com no mínimo 44px; foco visível com contorno `signal`.
+- Versão leve (tokens `lite.*` no Tailwind): `night` #100F0D, `night-2`, `night-3`, `sand`
+  #F3EEE4 (texto), `dust` #A9A296, `amber` #F5A623 (acento), `seam` #2D2A24. Títulos em Anton
+  maiúsculo (`font-display`), texto em Geist. Classes em `globals.scss`: `.btn-amber`,
+  `.btn-line`, `.btn-night` (sobre `.btn`), `.lite-outline` (letra vazada), `.lite-canvas`
+  (fundo pontilhado das mídias); faixa de palavras (`lite-belt`), ponto que percorre a linha da
+  stack (`lite-travel`). Contato numa faixa âmbar de ponta a ponta.
 
 ## Modelo de dados
 
@@ -383,6 +423,13 @@ magick albedo.png height.png -size 256x128 xc:black -combine -define webp:lossle
   Lua é desenhada com 2,6° (a de verdade tem 0,52°, uns 7 px nesta vista: um ponto sem fase
   nem mares); o lugar e a fase continuam os de verdade. Cheia, o brilho passa do limiar do
   bloom só um pouco (antes ela virava um disco branco sem os mares).
+- 2026-12-18 · Versão leve em `/leve` para celular que não segura 60 quadros: o 3D a 24 quadros
+  num iPhone 13 Pro Max (Modo de Pouca Energia ou aquecido trava a tela nisso) ficava travado e
+  borrado. Computador, notebook e tablet sempre abrem a 3D; celular mede antes de pintar e,
+  depois, o 3D rodando. Botão de troca nas duas versões (header e rodapé da leve, menu e
+  rodapé da 3D) e escolha guardada só na visita. A leve usa o visual do portfólio antigo
+  (âmbar, Anton, foto no hero), modernizado, com o conteúdo de hoje para recrutadores: o
+  antigo era de freelancer (orçamento, WhatsApp como chamada principal).
 - 2026-12-18 · Céu em longa exposição, parado no topo depois das constelações. Os rastros são
   arcos calculados (do agora para trás), não uma imagem acumulada quadro a quadro: assim a
   estrela fica no lugar certo, nada fica manchado quando a página rola, e ao mexer o arco só

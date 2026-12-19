@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { profile } from "@/data/profile";
 import { ScrollTrigger, SplitText, gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
+import { whenGateOpen } from "@/lib/siteVersion";
 import ArrowIcon from "@/view/components/icons/ArrowIcon";
 import { REST_SHADOW, fallLocal, fallPose } from "@/view/components/stage/fall";
 import { placeInSlot } from "@/view/components/stage/placement";
@@ -146,7 +147,13 @@ export default function HomePage() {
         started = true;
         intro.play();
       };
-      const fallback = window.setTimeout(start, atTop ? READY_TIMEOUT_MS : 0);
+      // No celular o tempo só conta depois da medida de quadros: antes dela a página está
+      // escondida e o palco nem começou.
+      let fallback = 0;
+      let gone = false;
+      whenGateOpen().then(() => {
+        if (!gone) fallback = window.setTimeout(start, atTop ? READY_TIMEOUT_MS : 0);
+      });
       const stopWaiting = stageController.whenReady(start);
       const hurry = () => intro.timeScale(5);
       const hurryEvents = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
@@ -269,6 +276,7 @@ export default function HomePage() {
       }
 
       return () => {
+        gone = true;
         window.clearTimeout(fallback);
         stopWaiting();
         stopRebirth();

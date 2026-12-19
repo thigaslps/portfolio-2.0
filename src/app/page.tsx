@@ -1,11 +1,13 @@
 import { curatedProjects } from "@/data/projects";
 import { getGithubRepos } from "@/lib/github";
 import { mergeProjects } from "@/lib/mergeProjects";
+import { gateScript } from "@/lib/siteVersion";
 import Cursor from "@/view/components/cursor/Cursor";
 import Stage from "@/view/components/stage/Stage";
 import PartyEgg from "@/view/components/partyEgg/PartyEgg";
 import SmoothScroll from "@/view/components/smoothScroll/SmoothScroll";
 import Topbar from "@/view/components/topBar/Topbar";
+import FrameGuard from "@/view/components/version/FrameGuard";
 import About from "@/view/layouts/about/About";
 import Contact from "@/view/layouts/contact/Contact";
 import Experience from "@/view/layouts/experience/Experience";
@@ -22,6 +24,8 @@ export default async function Home() {
 
   return (
     <>
+      {/* No celular, mede os quadros antes de tudo e manda para /leve se não der 60. */}
+      <script dangerouslySetInnerHTML={{ __html: gateScript() }} />
       <a href="#conteudo" className="skip-link">
         Pular para o conteúdo
       </a>
@@ -29,6 +33,7 @@ export default async function Home() {
       <Stage />
       <PartyEgg />
       <Cursor />
+      <FrameGuard />
       <SmoothScroll>
         <main id="conteudo" tabIndex={-1} className="relative">
           <HomePage />
