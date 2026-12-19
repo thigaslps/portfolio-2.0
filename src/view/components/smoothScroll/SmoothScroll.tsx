@@ -19,9 +19,11 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
       : ScrollSmoother.create({
           wrapper: "#smooth-wrapper",
           content: "#smooth-content",
-          smooth: 1.1,
+          smooth: 1.6,
           effects: true,
-          smoothTouch: false,
+          // No toque, bem pouco (o dedo manda): basta para a página andar no mesmo quadro do
+          // palco, e os prints em WebGL ficarem colados na moldura também no celular.
+          smoothTouch: 0.1,
           // Seções (tabIndex -1) só recebem foco de scrollToSection, que já rolou até elas.
           // Sem isto o smoother centraliza a seção inteira e passa do ponto nas altas.
           onFocusIn: (_self, event) =>
@@ -42,7 +44,7 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
 
       event.preventDefault();
       // Salto longo vira viagem pelo espaço no palco, só quando o smoother anima o caminho:
-      // no toque (`smoothTouch: false`) o salto é instantâneo e o borrão viria depois de chegar.
+      // no toque (`smoothTouch` curto) o salto é quase instantâneo e o borrão viria depois de chegar.
       const distance = target.getBoundingClientRect().top;
       const travels = smoother !== null && ScrollTrigger.isTouch !== 1;
       if (travels && Math.abs(distance) > window.innerHeight * 0.6) stageController.warp(distance);

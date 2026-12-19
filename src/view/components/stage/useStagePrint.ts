@@ -5,8 +5,8 @@ import { stageController } from "./stageController";
 
 /**
  * Entrega ao palco o print de `ref` (um `[data-gl-print]` com a imagem dentro).
- * Com mouse e sem movimento reduzido, o palco desenha a imagem no canvas, que
- * ondula com a rolagem e com o ponteiro; sem isso fica a imagem do DOM.
+ * Sem movimento reduzido, o palco desenha a imagem no canvas, que ondula com a
+ * rolagem e, com mouse, com o ponteiro; sem isso fica a imagem do DOM.
  */
 export function useStagePrint(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {

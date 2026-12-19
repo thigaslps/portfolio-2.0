@@ -50,13 +50,16 @@ docs/superpowers/        spec e plano do redesign
 - Imports com alias `@/`. Componentes de seção são `"use client"`; `page.tsx` é servidor.
 - Animação sempre via `@/lib/gsap` (registra plugins uma vez) e `useGSAP` com `scope`.
 - Palco 3D: cada seção registra uma cena com
-  `useStageScene(id, ref, () => ({ station, slot, param?, maxFrac? }))`. `station` é o
+  `useStageScene(id, ref, () => ({ station, slot, param?, maxFrac?, footprint? }))`. `station` é o
   objeto 3D (`stations/<nome>.ts`, registrado em `stations/index.ts`), `slot` é o espaço
   vazio reservado para ele (`div` `aria-hidden`; com dois, `visibleSlot(a, b)` pega o que
   está na tela) e `param` é um número que a seção calcula da rolagem (camada da stack,
   emprego da experiência). A cada quadro o palco mede o espaço e desenha o objeto ali,
   com presença (0 a 1) e progresso (-1 a 1) calculados da posição: tudo é função da
   rolagem, sem eventos nem diretor. O objeto é montado quando o espaço chega a 1,5 tela.
+  Ele ocupa um quadrado do tamanho do menor lado do espaço; peça larga diz quanto desse
+  quadrado ocupa de verdade em `footprint` (`placeInSlot`), e aí usa a largura (o cartão do
+  contato abaixo do `lg`).
 - Objeto 3D novo: `createX(context): Station` com `object`, `update(frame)`, `dispose()` e,
   se quiser, `burst(força)`, `lens`, `light` (a luz que ele joga nas bordas da página; sem
   ela, sai do centro com a cor de `STATION_TINTS`) e `shape(n, rng)` (pontos da forma para a
@@ -101,9 +104,11 @@ docs/superpowers/        spec e plano do redesign
 - O laço do palco roda no `gsap.ticker`, depois do ScrollSmoother: o canvas lê a página na
   posição do mesmo quadro (sem isso o que é desenhado no lugar do DOM anda atrasado).
 - Prints em WebGL: `useStagePrint(ref)` num `div` `data-gl-print` em volta da imagem
-  (`data-gl-radius` = raios dos cantos em px, ordem do CSS). Só com mouse e sem movimento
-  reduzido; são desenhados depois do pós-processamento, e a imagem do DOM só some
-  (`data-gl="on"`) depois do primeiro quadro no canvas, se o shader compilou.
+  (`data-gl-radius` = raios dos cantos em px, ordem do CSS). Sem movimento reduzido, também
+  no toque (o `smoothTouch` do ScrollSmoother põe a página no quadro do palco); a onda sob o
+  ponteiro e a abertura das camadas, só com mouse. São desenhados depois do
+  pós-processamento, e a imagem do DOM só some (`data-gl="on"`) depois do primeiro quadro
+  no canvas, se o shader compilou.
 - Print em camadas (vista explodida): `layers` na imagem do projeto (`[x, y, largura, altura,
   raio, nível]` em px da imagem, nível 1 a 3) vira `data-gl-layers`. O pai de cada camada é a
   menor de nível mais baixo que a contém (`stage/printLayers.ts`, com teste; no máximo 12
@@ -164,7 +169,9 @@ docs/superpowers/        spec e plano do redesign
   onde ela desce), em função só do `param`; o rastro aparece só enquanto a rolagem anda. A
   placa acende pela posição (parada na chegada, continua acesa) e a Terra fica acesa depois
   do fim (está no ar). Com movimento reduzido a requisição não aparece, como os pacotes do
-  barramento: mesmo parada, ela andaria com a rolagem.
+  barramento: mesmo parada, ela andaria com a rolagem. Os painéis das camadas dividem uma
+  célula de grid (a altura é a do maior) e, se o bloco preso passa da altura da tela, o `pin`
+  começa em `top -excesso` (prende pela parte de baixo: o título sai por cima, o texto fica).
 - Terra do deploy (`stations/earth.ts`, contas em `earthMath.ts`, com teste): vira para a
   cidade de quem visita (`visitorPlace`, o mesmo lugar do céu) com o norte para cima e a
   cidade um pouco abaixo do meio, e a resposta chega num arco que vem do nordeste, de trás do
@@ -282,7 +289,7 @@ docs/superpowers/        spec e plano do redesign
   com um grave redondo; o Big Crunch engole o fundo e renasce num acorde inteiro. Reverberação
   longa e eco de um lado ao outro. Botão só com ícone no header; no menu do celular, por
   extenso.
-- Prints em camadas (só com mouse): o painel do ChegowIA e o quadro do Task Manager entram
+- Prints em camadas: o painel do ChegowIA e o quadro do Task Manager entram
   desmontados, inclinados, com menu, cartões e botões no ar e a borda acesa; com a rolagem
   deitam e as camadas pousam, as de cima por último, até virar o print exato. Mouse em cima
   abre um pouco e inclina para o ponteiro.
@@ -451,6 +458,12 @@ magick albedo.png height.png -size 256x128 xc:black -combine -define webp:lossle
   dele (24 a 30), enquanto a nativa corre fora do JavaScript. A 3D continua no ScrollSmoother
   (Big Crunch, hero preso e palco dependem dele). Instalado com `--legacy-peer-deps`: o Lenis
   declara `@nuxt/kit` como par opcional, que pede um `jiti` diferente do do Tailwind.
+- 2026-12-18 · Rolagem da 3D mais macia (`smooth` 1,6) e com `smoothTouch` 0,1 no toque: o
+  suficiente para a página andar no quadro do palco, o que libera os prints em WebGL e os em
+  camadas no celular (antes só com mouse). Medido no headless com a GPU, o celular emulado fez
+  os mesmos quadros com e sem eles. No celular, o cartão do contato usa a largura do espaço
+  (de uns 190 para uns 300 px) e a pilha "Do pixel ao banco" prende pela parte de baixo em
+  tela baixa (o texto da camada do deploy era cortado).
 - 2026-12-18 · Céu em longa exposição, parado no topo depois das constelações. Os rastros são
   arcos calculados (do agora para trás), não uma imagem acumulada quadro a quadro: assim a
   estrela fica no lugar certo, nada fica manchado quando a página rola, e ao mexer o arco só

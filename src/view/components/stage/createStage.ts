@@ -128,9 +128,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   // Matéria que viaja entre as seções (parada não tem o que mostrar: fica de fora).
   let stream = reduced ? null : createStream(quality.grains);
   if (stream) scene.add(stream.object);
-  // Prints em WebGL só com mouse: no toque a rolagem nativa anda fora do quadro do palco.
-  const prints =
-    !reduced && window.matchMedia("(hover: hover) and (pointer: fine)").matches ? createPrints(renderer, camera) : null;
+  // Prints em WebGL com o ScrollSmoother ligado (também no toque, com `smoothTouch`): a página
+  // anda no quadro do palco. Com movimento reduzido não há smoother, e fica a imagem do DOM.
+  const prints = reduced ? null : createPrints(renderer, camera);
   // O nome caindo no buraco negro (parado, o do DOM basta).
   const nameLayer = reduced ? null : createNameLayer(renderer, camera);
   // A luz dos objetos nas bordas da página (botões e molduras perto deles).
